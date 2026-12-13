@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
+from app.routers import audit_logs, auth, settings as settings_router, users
 
 settings = get_settings()
 
@@ -30,3 +31,8 @@ app.add_middleware(
 @app.get("/health", tags=["Sistem"], summary="Cek server hidup")
 def health():
     return {"status": "ok", "env": settings.env}
+
+
+API = "/api/v1"
+for r in (auth.router, users.router, settings_router.router, audit_logs.router):
+    app.include_router(r, prefix=API)
