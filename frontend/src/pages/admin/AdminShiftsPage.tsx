@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { METODE_BAYAR_LABELS } from "@/types/api";
 import { ShiftActivityCard } from "@/components/shared/ActivityTable";
 import { Ban, Clock, Eye } from "lucide-react";
 import {
@@ -322,6 +323,7 @@ function ShiftDetailDrawer({
                             <TableRow key={s.id} className={cn(isVoid && "bg-red-50/40 text-[#64748B]")}>
                               <TableCell>
                                 <p className={cn("font-medium", isVoid && "line-through")}>{name}</p>
+                                <p className="text-xs text-[#64748B]">{METODE_BAYAR_LABELS[s.metode_bayar] ?? s.metode_bayar}</p>
                                 {isVoid && s.void_reason ? (
                                   <p className="text-xs text-[#DC2626]">{s.void_reason}</p>
                                 ) : null}

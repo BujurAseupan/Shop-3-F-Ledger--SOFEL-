@@ -33,6 +33,16 @@ export const RECORD_STATUS_LABELS: Record<RecordStatus, string> = {
   void: "Void",
 };
 
+/** Cara bayar per penjualan. Selain tunai, uangnya tidak masuk laci. */
+export type MetodeBayar = "tunai" | NoncashMetode;
+
+export const METODE_BAYAR_LABELS: Record<MetodeBayar, string> = {
+  tunai: "Tunai",
+  qris: "QRIS",
+  gofood: "GoFood",
+  grabfood: "GrabFood",
+};
+
 export const NONCASH_METODE_LABELS: Record<NoncashMetode, string> = {
   qris: "QRIS",
   gofood: "GoFood",
@@ -305,10 +315,13 @@ export interface ShiftCloseResult {
 export interface SaleLine {
   menu_item_id: number;
   qty: number;
+  metode_bayar?: MetodeBayar | null;
 }
 
 export interface SalesTallyIn {
   items: SaleLine[];
+  /** Default tunai */
+  metode_bayar?: MetodeBayar;
 }
 
 export interface SaleOut extends VoidFields {
@@ -319,6 +332,7 @@ export interface SaleOut extends VoidFields {
   harga_satuan: number;
   hpp_satuan: number;
   subtotal: number;
+  metode_bayar: MetodeBayar;
 }
 
 // ---------- Noncash ----------
@@ -442,6 +456,7 @@ export interface ReportPeriode {
     per_lokasi: Record<string, number>;
     nontunai: number;
     nontunai_per_metode: Record<string, number>;
+    penjualan_per_metode?: Record<string, number>;
     penjualan_tunai: number;
     menu_terlaris: ReportMenuTerlarisRow[];
   };

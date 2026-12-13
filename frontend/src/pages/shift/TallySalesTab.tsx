@@ -21,7 +21,8 @@ import {
 } from "@/lib/api";
 import { useMenuItemsMap } from "@/hooks/useLookupMaps";
 import { formatDateTime, formatNumber, formatRupiah } from "@/lib/format";
-import type { MenuItemOut, SaleOut, ShiftOut } from "@/types/api";
+import type { MenuItemOut, MetodeBayar, SaleOut, ShiftOut } from "@/types/api";
+import { METODE_BAYAR_LABELS } from "@/types/api";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -50,6 +51,7 @@ export function TallySalesTab({ shift }: TallySalesTabProps) {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<number | "all">("all");
   const [quantities, setQuantities] = useState<Record<number, number>>({});
+  const [metodeBayar, setMetodeBayar] = useState<MetodeBayar>("tunai");
   const [showVoid, setShowVoid] = useState(false);
   const [voidTarget, setVoidTarget] = useState<SaleOut | null>(null);
 
@@ -152,10 +154,13 @@ export function TallySalesTab({ shift }: TallySalesTabProps) {
   };
 
   const submitMutation = useMutation({
-    mutationFn: () => addSalesApi(shift.id, { items: draftSummary.lines }),
+    mutationFn: () => addSalesApi(shift.id, { items: draftSummary.lines, metode_bayar: metodeBayar }),
     onSuccess: (created) => {
-      toast.success(`${created.length} baris tally penjualan berhasil disimpan`);
+      toast.success(
+        `${created.length} baris penjualan ${METODE_BAYAR_LABELS[metodeBayar]} berhasil disimpan`
+      );
       setQuantities({});
+      setMetodeBayar("tunai");
       void queryClient.invalidateQueries({ queryKey: ["shift", shift.id] });
       void queryClient.invalidateQueries({ queryKey: ["cups", "stock"] });
     },
@@ -181,7 +186,7 @@ export function TallySalesTab({ shift }: TallySalesTabProps) {
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Input Tally Penjualan</CardTitle>
           <p className="text-xs text-[#64748B]">
-            Tambah jumlah cup terjual per menu lalu simpan. Input berulang akan menambahkan baris baru.
+            Tambah jumlah cup terjual per menu, pilih cara bayar (Tunai / QRIS / GoFood / GrabFood), lalu simpan. Penjualan nontunai otomatis tercatat sebagai uang nontunai.
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -357,6 +362,31 @@ export function TallySalesTab({ shift }: TallySalesTabProps) {
               </div>
             </div>
 
+            <div className="flex flex-col gap-1">
+              <p className="text-[11px] font-medium text-emerald-100/80 uppercase tracking-wider">
+                Cara Bayar
+              </p>
+              <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Cara bayar penjualan">
+                {(Object.keys(METODE_BAYAR_LABELS) as MetodeBayar[]).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={metodeBayar === m}
+                    onClick={() => setMetodeBayar(m)}
+                    className={cn(
+                      "min-h-9 rounded-lg border px-3 text-sm font-semibold transition-colors",
+                      metodeBayar === m
+                        ? "border-white bg-white text-[#1B4332]"
+                        : "border-white/30 text-white hover:bg-white/10"
+                    )}
+                  >
+                    {METODE_BAYAR_LABELS[m]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="flex items-center gap-2">
               <Button
                 type="button"
@@ -384,7 +414,7 @@ export function TallySalesTab({ shift }: TallySalesTabProps) {
                 ) : (
                   <>
                     <Send className="size-4" aria-hidden="true" />
-                    Simpan Tally ({draftSummary.lines.length} menu)
+                    Simpan {METODE_BAYAR_LABELS[metodeBayar]} ({draftSummary.lines.length} menu)
                   </>
                 )}
               </Button>
@@ -397,9 +427,9 @@ export function TallySalesTab({ shift }: TallySalesTabProps) {
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle className="text-base">Riwayat Penjualan Shift Ini</CardTitle>
+            <CardTitle className="text-base">Riwayat Penjualan Laci Ini</CardTitle>
             <p className="text-xs text-[#64748B]">
-              Koreksi kesalahan input dilakukan lewat tombol Void selama shift buka.
+              Koreksi kesalahan input dilakukan lewat tombol Void selama laci buka.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -430,6 +460,7 @@ export function TallySalesTab({ shift }: TallySalesTabProps) {
                   <TableHead className="text-right">Qty</TableHead>
                   <TableHead className="text-right">Harga</TableHead>
                   <TableHead className="text-right">Subtotal</TableHead>
+                  <TableHead>Bayar</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
@@ -469,6 +500,11 @@ export function TallySalesTab({ shift }: TallySalesTabProps) {
                         {formatRupiah(sale.subtotal)}
                       </TableCell>
                       <TableCell>
+                        <Badge variant={sale.metode_bayar === "tunai" ? "outline" : "secondary"}>
+                          {METODE_BAYAR_LABELS[sale.metode_bayar] ?? sale.metode_bayar}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
                         <Badge variant={isVoid ? "destructive" : "positive"}>
                           {isVoid ? "Void" : "Aktif"}
                         </Badge>
@@ -504,7 +540,7 @@ export function TallySalesTab({ shift }: TallySalesTabProps) {
         title="Void Penjualan"
         itemSummary={
           voidTarget
-            ? `${allMenuMap.get(voidTarget.menu_item_id)?.nama ?? `Menu #${voidTarget.menu_item_id}`} × ${voidTarget.qty} (${formatRupiah(voidTarget.subtotal)})`
+            ? `${allMenuMap.get(voidTarget.menu_item_id)?.nama ?? `Menu #${voidTarget.menu_item_id}`} × ${voidTarget.qty} (${formatRupiah(voidTarget.subtotal)}, ${METODE_BAYAR_LABELS[voidTarget.metode_bayar]})`
             : undefined
         }
         isPending={voidMutation.isPending}

@@ -99,9 +99,11 @@ export function NoncashTab({ shift }: { shift: ShiftOut }) {
     <div className="space-y-6">
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Catat Pembayaran Nontunai</CardTitle>
+          <CardTitle className="text-base">Penyesuaian Nontunai</CardTitle>
           <p className="text-xs text-[#64748B]">
-            Penjualan tunai dihitung otomatis dari total penjualan dikurangi total nontunai.
+            Penjualan yang dibayar QRIS/GoFood/GrabFood <strong>sudah otomatis</strong> tercatat dari pilihan
+            cara bayar di tab Tally. Pakai form ini hanya untuk uang nontunai di luar itu, misalnya selisih
+            pencairan GoFood/GrabFood dengan harga menu.
           </p>
         </CardHeader>
         <CardContent>
@@ -177,7 +179,7 @@ export function NoncashTab({ shift }: { shift: ShiftOut }) {
 
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle className="text-base">Riwayat Nontunai Shift Ini</CardTitle>
+          <CardTitle className="text-base">Riwayat Penyesuaian Nontunai</CardTitle>
           <div className="flex items-center gap-2">
             <Switch
               id="noncash-show-void"
@@ -195,8 +197,8 @@ export function NoncashTab({ shift }: { shift: ShiftOut }) {
           ) : rows.length === 0 ? (
             <EmptyState
               icon={<CreditCard className="size-5" aria-hidden="true" />}
-              title="Belum ada pembayaran nontunai"
-              description="Catat total QRIS, GoFood, atau GrabFood yang masuk selama shift ini."
+              title="Belum ada penyesuaian nontunai"
+              description="Biasanya kosong; nontunai dari penjualan sudah otomatis tercatat."
             />
           ) : (
             <Table>

@@ -201,7 +201,7 @@ export function ShiftActivePage() {
           </TabsTrigger>
           <TabsTrigger value="noncash" className="min-h-11 shrink-0">
             <CreditCard className="size-4" aria-hidden="true" />
-            <span>Nontunai</span>
+            <span>Penyesuaian Nontunai</span>
           </TabsTrigger>
           <TabsTrigger value="expenses" className="min-h-11 shrink-0">
             <Wallet className="size-4" aria-hidden="true" />
