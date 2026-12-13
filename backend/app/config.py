@@ -1,0 +1,59 @@
+"""Konfigurasi aplikasi dari environment variable (prefix SOFEL_).
+
+Kode yang sama dipakai untuk dev (SQLite), demo (Render + Neon/Supabase),
+dan produksi; yang berbeda hanya isi env var.
+"""
+
+from functools import lru_cache
+
+from pydantic import AliasChoices, Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_SECRET = "ganti-dengan-string-acak-panjang"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="SOFEL_", extra="ignore")
+
+    env: str = "dev"
+    database_url: str = Field(
+        default="sqlite:///./sofel.db",
+        validation_alias=AliasChoices("SOFEL_DATABASE_URL", "DATABASE_URL"),
+    )
+    jwt_secret: str = DEFAULT_SECRET
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 720
+    timezone: str = "Asia/Jakarta"
+    cors_origins: str = "http://localhost:5173,http://localhost:3000"
+    admin_username: str = "admin"
+    admin_password: str | None = None
+    enforce_access_hours: bool = True
+
+    @field_validator("database_url")
+    @classmethod
+    def normalize_db_url(cls, v: str) -> str:
+        # Render/Heroku/Neon memberi "postgres://"; SQLAlchemy + psycopg3 butuh "postgresql+psycopg://"
+        if v.startswith("postgres://"):
+            v = "postgresql+psycopg://" + v[len("postgres://"):]
+        elif v.startswith("postgresql://"):
+            v = "postgresql+psycopg://" + v[len("postgresql://"):]
+        return v
+
+    @model_validator(mode="after")
+    def check_secret(self):
+        if self.env != "dev" and self.jwt_secret == DEFAULT_SECRET:
+            raise ValueError("SOFEL_JWT_SECRET wajib diganti di luar mode dev")
+        return self
+
+    @property
+    def is_sqlite(self) -> bool:
+        return self.database_url.startswith("sqlite")
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
