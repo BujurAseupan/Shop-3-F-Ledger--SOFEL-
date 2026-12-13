@@ -1,0 +1,33 @@
+# Blueprint Render untuk demo SOFEL (paket gratis).
+# Dashboard Render → New → Blueprint → pilih repo ini. Nilai bertanda sync:false diisi di dashboard.
+services:
+  - type: web
+    name: sofel-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Migrasi + seed (aman diulang) dijalankan setiap kali server start
+    startCommand: alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.7
+      - key: SOFEL_ENV
+        value: demo
+      - key: SOFEL_TIMEZONE
+        value: Asia/Jakarta
+      - key: SOFEL_JWT_SECRET
+        generateValue: true
+      - key: SOFEL_DATABASE_URL        # connection string dari Neon
+        sync: false
+      - key: SOFEL_ADMIN_PASSWORD      # password akun admin pertama
+        sync: false
+      - key: SOFEL_TELEGRAM_BOT_TOKEN  # token dari @BotFather
+        sync: false
+      - key: SOFEL_GEMINI_API_KEY      # API key dari Google AI Studio
+        sync: false
+      - key: SOFEL_CORS_ORIGINS
+        value: http://localhost:5173,http://localhost:3000
