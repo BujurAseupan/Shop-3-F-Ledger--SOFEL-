@@ -93,24 +93,43 @@ def test_void_hanya_saat_shift_buka(client, kary_h, menu):
     assert r.status_code == 409
 
 
-def test_satu_shift_buka_per_user_dan_per_lokasi(client, kary_h, menu):
+def test_satu_laci_buka_per_lokasi_dipakai_bersama(client, kary_h, admin_h, menu):
     from tests.conftest import KARYAWAN2, login
 
-    assert client.post(f"{API}/shifts", json={"lokasi": "toko"}, headers=kary_h).status_code == 201
-    assert client.post(f"{API}/shifts", json={"lokasi": "cfd"}, headers=kary_h).status_code == 409
+    sid = client.post(f"{API}/shifts", json={"lokasi": "toko", "modal_awal": 100_000}, headers=kary_h).json()["id"]
     h2 = login(client, KARYAWAN2)
-    assert client.post(f"{API}/shifts", json={"lokasi": "toko"}, headers=h2).status_code == 409
+    # karyawan kedua tidak membuka laci baru di lokasi yang sama...
+    r = client.post(f"{API}/shifts", json={"lokasi": "toko"}, headers=h2)
+    assert r.status_code == 409 and "sudah dibuka" in r.json()["detail"]
+    # ...tapi melihat sesi yang sama dan mencatat ke sana
+    assert client.get(f"{API}/shifts/aktif", headers=h2).json()["id"] == sid
+    client.post(f"{API}/shifts/{sid}/sales", headers=kary_h, json={"items": [{"menu_item_id": menu["Americano"], "qty": 2}]})
+    r = client.post(f"{API}/shifts/{sid}/sales", headers=h2, json={"items": [{"menu_item_id": menu["Americano"], "qty": 3}]})
+    assert r.status_code == 201
+    # lokasi lain tetap boleh punya laci sendiri
     assert client.post(f"{API}/shifts", json={"lokasi": "cfd"}, headers=h2).status_code == 201
+    # rekap per karyawan
+    akt = {a["nama"]: a for a in client.get(f"{API}/shifts/{sid}/aktivitas", headers=admin_h).json()}
+    assert len(akt) == 2 and sorted(a["cup_terjual"] for a in akt.values()) == [2, 3]
+    # siapa pun boleh menutup; selisih untuk laci, bukan per orang
+    harga = client.get(f"{API}/menu/items", headers=h2).json()
+    americano = next(m["harga"] for m in harga if m["id"] == menu["Americano"])
+    r = client.post(f"{API}/shifts/{sid}/tutup", headers=h2,
+                    json={"uang_fisik_akhir": 100_000 + 5 * americano, "setoran_tunai": 0})
+    assert r.status_code == 200 and r.json()["ringkasan"]["selisih"] == 0
+    tgl = r.json()["shift"]["tanggal"]
+    rep = client.get(f"{API}/reports/harian", params={"tanggal": tgl}, headers=admin_h).json()
+    assert {a["cup_terjual"] for a in rep["aktivitas_karyawan"]} == {2, 3}
 
 
-def test_karyawan_tidak_bisa_akses_shift_orang_lain(client, kary_h, menu):
+def test_void_hanya_oleh_penginput_atau_admin(client, kary_h, menu):
     from tests.conftest import KARYAWAN2, login
 
     sid = client.post(f"{API}/shifts", json={"lokasi": "toko"}, headers=kary_h).json()["id"]
+    sale = client.post(f"{API}/shifts/{sid}/sales", headers=kary_h,
+                       json={"items": [{"menu_item_id": menu["Americano"], "qty": 1}]}).json()[0]
     h2 = login(client, KARYAWAN2)
-    assert client.get(f"{API}/shifts/{sid}", headers=h2).status_code == 403
-    r = client.post(f"{API}/shifts/{sid}/sales", headers=h2,
-                    json={"items": [{"menu_item_id": menu["Americano"], "qty": 1}]})
+    r = client.post(f"{API}/sales/{sale['id']}/void", headers=h2, json={"alasan": "bukan punya saya"})
     assert r.status_code == 403
 
 

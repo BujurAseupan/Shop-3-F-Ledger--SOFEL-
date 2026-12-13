@@ -94,7 +94,8 @@ class Bot:
         return ""
 
     def _open_shift(self, user: User) -> Shift | None:
-        return self.db.scalar(select(Shift).where(Shift.user_id == user.id, Shift.status == ShiftStatus.buka))
+        """Laci dipakai bersama: sesi buka mana pun (toko dulu)."""
+        return shifts_router.find_open_shift(self.db)
 
     def _require_shift(self, user: User) -> Shift:
         s = self._open_shift(user)
@@ -158,10 +159,11 @@ class Bot:
             self.client.send_message(chat_id, str(e))
 
     def _cmd_buka(self, chat_id, user, arg):
-        if self._open_shift(user):
-            raise BotError("Anda masih punya shift buka. Tutup dulu dengan /tutup.")
-        modal = parser.parse_money(arg) if arg else 0
         lokasi = Lokasi.cfd if "cfd" in arg.lower() else Lokasi.toko
+        s = shifts_router.find_open_shift(self.db, lokasi)
+        if s:
+            raise BotError(f"Laci {lokasi.value} sudah dibuka hari ini (sesi #{s.id}). Langsung catat penjualan saja.")
+        modal = parser.parse_money(arg) if arg else 0
         self._propose(chat_id, user, [{"type": "buka", "modal": modal or 0, "lokasi": lokasi.value}])
 
     def _cmd_jual(self, chat_id, user, arg):

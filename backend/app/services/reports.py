@@ -53,6 +53,42 @@ def jne_kewajiban(db: Session, sampai: date | None = None) -> dict:
             "sudah_disetor": disetor, "sisa_kewajiban": titipan - disetor}
 
 
+def aktivitas_karyawan(db: Session, shift_ids: list[int]) -> list[dict]:
+    """Rekap input per orang (created_by) untuk sesi laci tertentu. Hanya baris aktif."""
+    if not shift_ids:
+        return []
+    rows: dict[int, dict] = {}
+
+    def acc(uid):
+        return rows.setdefault(uid, {"user_id": uid, "jumlah_input": 0, "cup_terjual": 0, "penjualan": 0,
+                                     "nontunai": 0, "pengeluaran_laci": 0, "jne_tunai": 0})
+
+    for uid, qty, sub in db.execute(select(Sale.created_by, Sale.qty, Sale.subtotal).where(
+            Sale.shift_id.in_(shift_ids), Sale.status == AKTIF)):
+        r = acc(uid)
+        r["jumlah_input"] += 1
+        r["cup_terjual"] += qty
+        r["penjualan"] += sub
+    for uid, nom in db.execute(select(NoncashPayment.created_by, NoncashPayment.nominal).where(
+            NoncashPayment.shift_id.in_(shift_ids), NoncashPayment.status == AKTIF)):
+        r = acc(uid)
+        r["jumlah_input"] += 1
+        r["nontunai"] += nom
+    for uid, nom in db.execute(select(Expense.created_by, Expense.nominal).where(
+            Expense.shift_id.in_(shift_ids), Expense.status == AKTIF, Expense.sumber_dana == SumberDana.laci)):
+        r = acc(uid)
+        r["jumlah_input"] += 1
+        r["pengeluaran_laci"] += nom
+    for uid, nom in db.execute(select(ExpeditionDeposit.created_by, ExpeditionDeposit.nominal).where(
+            ExpeditionDeposit.shift_id.in_(shift_ids), ExpeditionDeposit.status == AKTIF,
+            ExpeditionDeposit.metode == DepositMetode.cash)):
+        r = acc(uid)
+        r["jumlah_input"] += 1
+        r["jne_tunai"] += nom
+    names = dict(db.execute(select(User.id, User.nama).where(User.id.in_(rows.keys()))).all())
+    return sorted(({**r, "nama": names.get(uid, "?")} for uid, r in rows.items()), key=lambda r: r["nama"])
+
+
 def laporan_periode(db: Session, mulai: date, selesai: date, top_n: int = 10) -> dict:
     in_shift = [Shift.tanggal >= mulai, Shift.tanggal <= selesai]
 
@@ -196,6 +232,7 @@ def laporan_periode(db: Session, mulai: date, selesai: date, top_n: int = 10) ->
             "shift_belum_ditutup": sum(1 for s in shifts if s["status"] == ShiftStatus.buka.value),
         },
         "per_hari": [{"tanggal": d, **v} for d, v in sorted(per_hari.items())],
+        "aktivitas_karyawan": aktivitas_karyawan(db, [s["id"] for s in shifts]),
         "shifts": shifts,
     }
 

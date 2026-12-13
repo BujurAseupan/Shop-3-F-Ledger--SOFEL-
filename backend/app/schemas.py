@@ -185,6 +185,17 @@ class ShiftAlasan(BaseModel):
     alasan_selisih: str = Field(min_length=3, max_length=500)
 
 
+class AktivitasKaryawan(BaseModel):
+    user_id: int
+    nama: str
+    jumlah_input: int = Field(description="Jumlah baris aktif yang diinput orang ini")
+    cup_terjual: int
+    penjualan: int
+    nontunai: int
+    pengeluaran_laci: int
+    jne_tunai: int
+
+
 class ShiftReopen(BaseModel):
     alasan: str = Field(min_length=5, max_length=500, description="Kenapa shift dibuka ulang (tercatat di audit log)")
 

@@ -5,10 +5,11 @@ from sqlalchemy import select
 
 from app import audit
 from app.deps import DB, AdminUser, CurrentUser
-from app.enums import Role, ShiftStatus
+from app.enums import Lokasi, Role, ShiftStatus
 from app.models import Shift, User
-from app.schemas import ShiftAlasan, ShiftClose, ShiftCloseResult, ShiftOpen, ShiftOut, ShiftReopen, ShiftSummary
+from app.schemas import AktivitasKaryawan, ShiftAlasan, ShiftClose, ShiftCloseResult, ShiftOpen, ShiftOut, ShiftReopen, ShiftSummary
 from app.services.common import ensure_shift_access, get_or_404
+from app.services.reports import aktivitas_karyawan
 from app.services.shift_calc import expected_drawer, hitung_selisih, shift_totals
 from app.timeutil import today_local, utcnow
 
@@ -41,12 +42,12 @@ def build_summary(db, shift: Shift, user: User) -> ShiftSummary:
 
 @router.post("", response_model=ShiftOut, status_code=201, summary="Buka shift")
 def open_shift(db: DB, user: CurrentUser, body: ShiftOpen):
-    """Satu user hanya boleh punya satu shift buka, dan satu lokasi hanya satu shift buka
-    (satu laci per lokasi)."""
-    if db.scalar(select(Shift.id).where(Shift.user_id == user.id, Shift.status == ShiftStatus.buka)):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Anda masih punya shift yang belum ditutup")
+    """Buka sesi laci harian. Satu lokasi hanya boleh punya satu sesi buka (satu laci per
+    lokasi). Karyawan mana pun boleh membuka; karyawan lain yang masuk belakangan cukup
+    mencatat ke sesi yang sama, lalu siapa pun boleh menutupnya di akhir hari."""
     if db.scalar(select(Shift.id).where(Shift.lokasi == body.lokasi, Shift.status == ShiftStatus.buka)):
-        raise HTTPException(status.HTTP_409_CONFLICT, f"Masih ada shift buka di lokasi {body.lokasi.value}")
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            f"Laci {body.lokasi.value} sudah dibuka hari ini; langsung catat ke sesi itu")
     shift = Shift(user_id=user.id, lokasi=body.lokasi, modal_awal=body.modal_awal,
                   tanggal=today_local(), status=ShiftStatus.buka)
     db.add(shift)
@@ -61,11 +62,9 @@ def open_shift(db: DB, user: CurrentUser, body: ShiftOpen):
 def list_shifts(db: DB, user: CurrentUser, mulai: date | None = None, selesai: date | None = None,
                 status_: ShiftStatus | None = Query(None, alias="status"), user_id: int | None = None,
                 limit: int = Query(50, le=500), offset: int = 0):
-    """Karyawan hanya melihat shift miliknya."""
+    """Semua sesi laci (dipakai bersama). `user_id` = yang membuka sesi."""
     q = select(Shift).order_by(Shift.id.desc())
-    if user.role != Role.admin:
-        q = q.where(Shift.user_id == user.id)
-    elif user_id:
+    if user_id:
         q = q.where(Shift.user_id == user_id)
     if mulai:
         q = q.where(Shift.tanggal >= mulai)
@@ -76,9 +75,26 @@ def list_shifts(db: DB, user: CurrentUser, mulai: date | None = None, selesai: d
     return db.scalars(q.limit(limit).offset(offset)).all()
 
 
-@router.get("/aktif", response_model=ShiftOut | None, summary="Shift buka milik saya (null bila tidak ada)")
-def my_open_shift(db: DB, user: CurrentUser):
-    return db.scalar(select(Shift).where(Shift.user_id == user.id, Shift.status == ShiftStatus.buka))
+@router.get("/aktif", response_model=ShiftOut | None, summary="Sesi laci yang sedang buka (null bila tidak ada)")
+def my_open_shift(db: DB, user: CurrentUser, lokasi: Lokasi | None = None):
+    """Laci dipakai bersama: mengembalikan sesi buka di `lokasi` (default: toko dulu, lalu cfd)."""
+    return find_open_shift(db, lokasi)
+
+
+def find_open_shift(db, lokasi: Lokasi | None = None) -> Shift | None:
+    q = select(Shift).where(Shift.status == ShiftStatus.buka)
+    if lokasi:
+        q = q.where(Shift.lokasi == lokasi)
+    buka = sorted(db.scalars(q), key=lambda s: (s.lokasi != Lokasi.toko, s.id))
+    return buka[0] if buka else None
+
+
+@router.get("/{shift_id}/aktivitas", response_model=list[AktivitasKaryawan],
+            summary="Rekap input per karyawan di satu sesi laci")
+def shift_activity(db: DB, user: CurrentUser, shift_id: int):
+    """Laci tanggung jawab bersama; rekap ini menunjukkan siapa menginput apa (baris aktif)."""
+    get_or_404(db, Shift, shift_id, "Shift")
+    return aktivitas_karyawan(db, shift_ids=[shift_id])
 
 
 @router.get("/{shift_id}", response_model=ShiftOut, summary="Detail shift")
@@ -137,8 +153,6 @@ def reopen_shift(db: DB, admin: AdminUser, shift_id: int, body: ShiftReopen):
     if db.scalar(select(Shift.id).where(Shift.lokasi == shift.lokasi, Shift.status == ShiftStatus.buka)):
         raise HTTPException(status.HTTP_409_CONFLICT,
                             f"Masih ada shift buka di lokasi {shift.lokasi.value}; tutup dulu")
-    if db.scalar(select(Shift.id).where(Shift.user_id == shift.user_id, Shift.status == ShiftStatus.buka)):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Karyawan pemilik shift masih punya shift buka")
     lama = audit.snapshot(shift)
     shift.status = ShiftStatus.buka
     shift.uang_fisik_akhir = shift.setoran_tunai = shift.laci_seharusnya = shift.selisih = None

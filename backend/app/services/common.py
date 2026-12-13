@@ -15,9 +15,10 @@ def get_or_404(db: Session, model, obj_id, label: str):
 
 
 def ensure_shift_access(shift: Shift, user: User) -> None:
-    """Karyawan hanya boleh melihat/mengisi shift miliknya sendiri."""
-    if user.role != Role.admin and shift.user_id != user.id:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Bukan shift Anda")
+    """Laci dipakai bersama per hari: semua karyawan aktif boleh melihat dan mengisi sesi
+    laci mana pun. Siapa yang menginput tercatat di `created_by` tiap baris dan di audit log.
+    (Fungsi dipertahankan sebagai satu titik bila aturan akses berubah lagi.)"""
+    return None
 
 
 def get_open_shift(db: Session, shift_id: int, user: User) -> Shift:

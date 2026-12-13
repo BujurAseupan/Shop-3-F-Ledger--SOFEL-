@@ -10,8 +10,8 @@ from app.timeutil import utcnow
 DEFAULTS: dict[str, str] = {
     "hpp_persen": "40",
     "komisi_jne_persen": "20",
-    "jam_akses_mulai": "06:00",
-    "jam_akses_selesai": "23:00",
+    "jam_akses_mulai": "07:30",
+    "jam_akses_selesai": "20:30",
 }
 
 DESCRIPTIONS: dict[str, str] = {
