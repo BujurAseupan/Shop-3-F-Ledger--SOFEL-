@@ -131,11 +131,10 @@ def main():
     r = c.post("/shifts", headers=K1, json={"lokasi": "toko", "modal_awal": 100_000})
     check(g, "Karyawan membuka shift dengan modal Rp100.000", r.status_code == 201, r.text)
     sid = r.json()["id"]
-    check(g, "Shift kedua untuk user yang sama ditolak (409)",
-          c.post("/shifts", headers=K1, json={"lokasi": "cfd"}).status_code == 409)
-    check(g, "Shift kedua di lokasi yang sama ditolak (409)",
+    check(g, "Laci kedua di lokasi yang sama ditolak (409)",
           c.post("/shifts", headers=K2, json={"lokasi": "toko"}).status_code == 409)
-    check(g, "Karyawan lain tidak bisa melihat shift ini (403)", c.get(f"/shifts/{sid}", headers=K2).status_code == 403)
+    check(g, "Karyawan kedua melihat laci hari ini yang sama (laci bersama)",
+          c.get("/shifts/aktif", headers=K2).json()["id"] == sid)
 
     r = c.post(f"/shifts/{sid}/sales", headers=K1, json={"items": [
         {"menu_item_id": menu["Matcha OG"]["id"], "qty": 5},
@@ -147,8 +146,15 @@ def main():
     check(g, "Subtotal dihitung server (5 × Rp12.000 = Rp60.000)", sales[0]["subtotal"] == 60_000)
     check(g, "HPP snapshot 40% (Rp4.800 untuk harga Rp12.000)", sales[0]["hpp_satuan"] == 4_800)
     check(g, "Stok cup Matcha berkurang otomatis (5 + 1)", stok("Matcha") == s0 + 114)
-    check(g, "Karyawan lain tidak bisa input ke shift ini (403)", c.post(f"/shifts/{sid}/sales", headers=K2, json={
-        "items": [{"menu_item_id": uji_id, "qty": 1}]}).status_code == 403)
+    r = c.post(f"/shifts/{sid}/sales", headers=K2, json={"items": [{"menu_item_id": uji_id, "qty": 1}]})
+    check(g, "Karyawan kedua mencatat ke laci yang sama", r.status_code == 201, r.text)
+    k2_sale = r.json()[0]["id"]
+    check(g, "Karyawan pertama tidak bisa void input karyawan kedua (403)",
+          c.post(f"/sales/{k2_sale}/void", headers=K1, json={"alasan": "bukan input saya"}).status_code == 403)
+    akt = c.get(f"/shifts/{sid}/aktivitas", headers=A).json()
+    check(g, "Rekap aktivitas memisahkan input per karyawan", len(akt) == 2, akt)
+    check(g, "Karyawan kedua void input sendiri", c.post(f"/sales/{k2_sale}/void", headers=K2,
+                                                       json={"alasan": "uji laci bersama"}).status_code == 200)
 
     r = c.post(f"/sales/{sales[2]['id']}/void", headers=K1, json={"alasan": "Salah pilih menu"})
     check(g, "Void penjualan dengan alasan", r.status_code == 200 and r.json()["status"] == "void")
