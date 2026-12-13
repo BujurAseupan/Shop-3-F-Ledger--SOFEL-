@@ -159,3 +159,37 @@ def test_webhook_tolak_secret_salah(client, monkeypatch):
     assert r.status_code == 403
     monkeypatch.setattr(s, "telegram_bot_token", None)
     assert client.post("/api/v1/telegram/webhook", json={}).status_code == 404
+
+
+def test_webhook_end_to_end(client, db, monkeypatch):
+    """Update Telegram lewat endpoint webhook asli (dengan secret) sampai data tersimpan."""
+    from app.config import get_settings
+    from app.routers import telegram as tg_router
+
+    s = get_settings()
+    monkeypatch.setattr(s, "telegram_bot_token", "123:abc")
+    monkeypatch.setattr(s, "telegram_webhook_secret", "rahasia")
+    fake = FakeTelegram()
+    monkeypatch.setattr(tg_router, "get_client", lambda: fake)
+    monkeypatch.setattr("app.telegram.bot.parse_with_gemini", lambda text, names: None)
+    budi = db.scalar(select(User).where(User.username == "budi"))
+    budi.telegram_chat_id = str(CHAT)
+    db.commit()
+    hdr = {"X-Telegram-Bot-Api-Secret-Token": "rahasia"}
+
+    def send(text):
+        r = client.post("/api/v1/telegram/webhook", headers=hdr,
+                        json={"update_id": 1, "message": {"chat": {"id": CHAT}, "text": text}})
+        assert r.status_code == 200
+
+    def press():
+        data = fake.sent[-1]["buttons"][0][0][1]
+        r = client.post("/api/v1/telegram/webhook", headers=hdr, json={"update_id": 2, "callback_query": {
+            "id": "c", "data": data, "message": {"chat": {"id": CHAT}, "message_id": 9}}})
+        assert r.status_code == 200
+
+    send("/buka 50rb"); press()
+    send("/jual americano 4"); press()
+    assert "4 cup dicatat, total Rp40.000" in fake.edits[-1]
+    db.expire_all()
+    assert db.scalar(select(Sale.qty)) == 4
