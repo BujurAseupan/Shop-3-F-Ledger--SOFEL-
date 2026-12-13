@@ -448,6 +448,17 @@ export async function updateUserApi(userId: number, payload: UserUpdate): Promis
   return data;
 }
 
+export interface UserDeleteResult {
+  id: number;
+  mode: "permanen" | "arsip";
+  pesan: string;
+}
+
+export async function deleteUserApi(userId: number): Promise<UserDeleteResult> {
+  const { data } = await apiClient.delete<UserDeleteResult>(`/users/${userId}`);
+  return data;
+}
+
 // --- Settings ---
 export async function listSettingsApi(): Promise<SettingItem[]> {
   const { data } = await apiClient.get<SettingItem[]>("/settings");

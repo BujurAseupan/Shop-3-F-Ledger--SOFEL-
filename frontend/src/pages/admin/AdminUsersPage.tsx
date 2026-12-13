@@ -4,8 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { toast } from "sonner";
-import { Edit2, Loader2, Send, UserPlus, Users } from "lucide-react";
-import { createUserApi, listUsersApi, updateUserApi } from "@/lib/api";
+import { Edit2, Loader2, Send, Trash2, UserPlus, Users } from "lucide-react";
+import { createUserApi, deleteUserApi, listUsersApi, updateUserApi } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatDate } from "@/lib/format";
 import { ROLE_LABELS, type UserOut } from "@/types/api";
@@ -78,6 +78,7 @@ export function AdminUsersPage() {
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserOut | null>(null);
+  const [deletingUser, setDeletingUser] = useState<UserOut | null>(null);
 
   const usersQuery = useQuery({
     queryKey: ["users"],
@@ -157,6 +158,15 @@ export function AdminUsersPage() {
       toast.success(
         `Akun "${updated.nama}" ${updated.aktif ? "diaktifkan" : "dinonaktifkan"}`
       );
+      void queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => deleteUserApi(id),
+    onSuccess: (res) => {
+      toast.success(res.pesan);
+      setDeletingUser(null);
       void queryClient.invalidateQueries({ queryKey: ["users"] });
     },
   });
@@ -250,14 +260,28 @@ export function AdminUsersPage() {
                         {formatDate(u.created_at)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setEditingUser(u)}
-                        >
-                          <Edit2 className="size-3.5" aria-hidden="true" />
-                          Edit
-                        </Button>
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setEditingUser(u)}
+                          >
+                            <Edit2 className="size-3.5" aria-hidden="true" />
+                            Edit
+                          </Button>
+                          {isSelf ? null : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-[#DC2626] hover:text-[#B91C1C]"
+                              aria-label={`Hapus ${u.nama}`}
+                              onClick={() => setDeletingUser(u)}
+                            >
+                              <Trash2 className="size-3.5" aria-hidden="true" />
+                              Hapus
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -267,6 +291,49 @@ export function AdminUsersPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Delete User Dialog */}
+      <Dialog
+        open={Boolean(deletingUser)}
+        onOpenChange={(open) => !open && !deleteMutation.isPending && setDeletingUser(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Hapus Pengguna @{deletingUser?.username}?</DialogTitle>
+            <DialogDescription>
+              Akun {deletingUser?.nama} akan hilang dari daftar dan tidak bisa login ke web maupun
+              bot Telegram, dan usernamenya bisa dipakai lagi. Riwayat shift, transaksi, dan audit
+              log yang pernah dibuat akun ini tetap disimpan. Akun yang belum pernah dipakai dihapus
+              permanen.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeletingUser(null)}
+              disabled={deleteMutation.isPending}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={() => deletingUser && deleteMutation.mutate(deletingUser.id)}
+            >
+              {deleteMutation.isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  Menghapus…
+                </>
+              ) : (
+                "Hapus Akun"
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Create User Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

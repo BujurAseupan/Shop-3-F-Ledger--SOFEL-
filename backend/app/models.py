@@ -70,6 +70,9 @@ class User(Base):
     telegram_chat_id: Mapped[str | None] = mapped_column(String(50), unique=True)
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    # Diisi saat admin "menghapus" akun yang sudah punya riwayat: akun disembunyikan dan tidak bisa
+    # login, tetapi barisnya tetap ada supaya transaksi dan audit log lama tetap menunjuk ke sini.
+    dihapus_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Setting(Base):
