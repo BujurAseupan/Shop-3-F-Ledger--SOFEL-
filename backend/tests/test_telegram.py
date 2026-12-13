@@ -192,3 +192,26 @@ def test_webhook_end_to_end(client, db, monkeypatch):
     assert "4 cup dicatat, total Rp40.000" in fake.edits[-1]
     db.expire_all()
     assert db.scalar(select(Sale.qty)) == 4
+
+
+def test_admin_tautkan_karyawan_lewat_bot(db, jam):
+    admin = db.scalar(select(User).where(User.username == "admin"))
+    admin.telegram_chat_id = "1000"
+    db.commit()
+    fake = FakeTelegram()
+    bot = Bot(db, fake, gemini=lambda t, n: None)
+
+    def say(chat, text):
+        bot.handle_update({"message": {"chat": {"id": chat}, "text": text}})
+
+    say(2000, "/jual americano 1")
+    assert "belum terdaftar" in fake.last
+    say(1000, "/tautkan sari 2000")
+    assert "terhubung ke chat 2000" in fake.sent[-2]["text"]
+    assert fake.sent[-1]["chat_id"] == "2000"  # sapaan dikirim ke karyawan
+    say(2000, "/stok")
+    assert "Stok cup" in fake.last
+    say(1000, "/tautkan budi 2000")
+    assert "sudah dipakai akun 'sari'" in fake.last
+    say(2000, "/tautkan budi 3000")  # karyawan tidak boleh
+    assert "hanya untuk admin" in fake.last

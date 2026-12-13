@@ -45,6 +45,7 @@ BANTUAN = """<b>Perintah SOFEL</b>
 /ringkas — angka shift berjalan
 /stok — stok cup
 /laporan — laporan hari ini (admin)
+/tautkan budi 123456789 — hubungkan akun karyawan ke Chat ID Telegram (admin)
 
 Bisa juga chat biasa, misal: <i>tadi laku matcha og 5 sama es teh 12, beli es batu 15rb</i>.
 Semua input dikonfirmasi dulu sebelum disimpan."""
@@ -116,6 +117,7 @@ class Bot:
         user = self._user(chat_id)
         if cmd in ("/start", "/id"):
             if user is None:
+                log.info("Chat %s belum terdaftar mengirim /start", chat_id)
                 self.client.send_message(chat_id, (
                     f"Halo! Chat ID Anda: <code>{chat_id}</code>\n"
                     "Minta admin mendaftarkan ID ini di akun SOFEL Anda (field telegram_chat_id)."))
@@ -144,6 +146,7 @@ class Bot:
                 "/stok": lambda: self._cmd_stok(chat_id),
                 "/laporan": lambda: self._cmd_laporan(chat_id, user),
                 "/batal": lambda: self._cancel_all(chat_id),
+                "/tautkan": lambda: self._cmd_tautkan(chat_id, user, arg),
             }.get(cmd)
             if handler:
                 handler()
@@ -233,6 +236,31 @@ class Bot:
             f"Selisih laci: {rp(r['kas']['total_selisih_laci'])} · shift belum tutup: {r['kas']['shift_belum_ditutup']}",
             f"Terlaris: {top}",
         ]))
+
+    def _cmd_tautkan(self, chat_id, user, arg):
+        if user.role != Role.admin:
+            raise BotError("Menautkan akun hanya untuk admin.")
+        parts = arg.split()
+        if len(parts) != 2 or not parts[1].lstrip("-").isdigit():
+            raise BotError("Format: /tautkan <username> <chat_id>\nChat ID didapat orang itu dengan mengirim /start ke bot.")
+        username, target = parts
+        target_user = self.db.scalar(select(User).where(User.username == username))
+        if target_user is None:
+            raise BotError(f"User '{username}' tidak ditemukan. Buat dulu lewat web/Swagger (POST /users).")
+        other = self._user(target)
+        if other is not None and other.id != target_user.id:
+            raise BotError(f"Chat ID itu sudah dipakai akun '{other.username}'.")
+        lama = audit.snapshot(target_user)
+        target_user.telegram_chat_id = target
+        self.db.flush()
+        audit.record(self.db, user_id=user.id, aksi="link_telegram", tabel="users", record_id=target_user.id,
+                     data_lama=lama, data_baru=audit.snapshot(target_user))
+        self.db.commit()
+        self.client.send_message(chat_id, f"✅ Akun {target_user.username} ({target_user.role.value}) terhubung ke chat {target}.")
+        try:
+            self.client.send_message(target, f"Halo {target_user.nama}! Akun SOFEL Anda sudah terhubung.\n\n{BANTUAN}")
+        except Exception:
+            log.warning("Gagal mengirim sapaan ke chat %s", target)
 
     # ---------- chat bebas ----------
     def _free_text(self, chat_id, user, text):
