@@ -166,7 +166,7 @@ class ShiftOpen(BaseModel):
 
 
 class ShiftClose(BaseModel):
-    uang_fisik_akhir: int = Field(ge=0, description="Hasil hitung uang fisik di laci sebelum setoran diambil")
+    uang_fisik_akhir: int = Field(ge=0, description="Uang fisik yang tersisa di laci SETELAH setoran diambil (hasil hitung karyawan)")
     setoran_tunai: int = Field(ge=0, description="Uang tunai yang diserahkan ke pemilik (masuk kas utama)")
     alasan_selisih: str | None = Field(default=None, max_length=500,
                                        description="Isi bila uang fisik tidak sama dengan seharusnya")
@@ -202,7 +202,7 @@ class ShiftSummary(BaseModel):
     jne_tunai: int = Field(description="Uang JNE tunai yang masuk laci di shift ini")
     pengeluaran_laci: int = Field(description="Σ pengeluaran dengan sumber_dana = laci")
     setoran_tunai: int | None
-    laci_seharusnya: int | None = Field(description="Disembunyikan dari karyawan selama shift masih buka")
+    laci_seharusnya: int | None = Field(description="Saat shift buka: posisi laci sebelum setoran (hanya admin). Saat tutup: nilai tersimpan.")
     uang_fisik_akhir: int | None
     selisih: int | None
     perlu_alasan: bool = Field(description="True bila ada selisih tetapi alasan belum diisi")
