@@ -2,7 +2,7 @@
 
 Sistem pencatatan penjualan, stok cup, kas, dan rekonsiliasi untuk **Toko 3 F (3 Fresh)**:
 lini FnB minuman dan agen ekspedisi JNE. Menggantikan laporan harian Excel dengan
-pencatatan per shift, perhitungan selisih laci otomatis, dan jejak audit yang tidak bisa
+pencatatan laci harian, perhitungan selisih laci otomatis, dan jejak audit yang tidak bisa
 diubah diam-diam.
 
 Capstone Project Informatika UNSIL 2026.
@@ -10,15 +10,19 @@ Capstone Project Informatika UNSIL 2026.
 | Folder / file | Isi |
 | --- | --- |
 | `backend/` | REST API + bot Telegram (Python 3.13, FastAPI, SQLAlchemy, Alembic) |
-| `backend/tests/` | 46 test otomatis (pytest), lulus di PostgreSQL dan SQLite |
-| `backend/scripts/e2e_test.py` | Uji end-to-end lewat HTTP (69 skenario) |
+| `backend/tests/` | 53 test otomatis (pytest), lulus di PostgreSQL dan SQLite |
+| `backend/scripts/e2e_test.py` | Uji end-to-end lewat HTTP (71 skenario) |
+| `backend/scripts/impor_hpp.py` | Impor HPP per menu dari CSV lokal (data resep, tidak disimpan di repo) |
 | `docs/pengujian.md` | Hasil pengujian lengkap untuk laporan |
 | `docs/deploy-render-neon.md` | Panduan deploy demo gratis (Render + Neon) |
 | `render.yaml` | Blueprint Render |
-| `frontend/` | (menyusul) |
+| `frontend/` | Aplikasi web karyawan & admin (React, TypeScript, Vite, Tailwind) |
+| `docs/panduan-demo.md` | Langkah demo untuk presentasi |
+| `jalankan.ps1` | Menyiapkan dan menjalankan backend + frontend sekaligus (Windows) |
 
-**Fitur utama:** pencatatan shift dengan modal laci dan tutup shift otomatis (selisih laci),
-tally penjualan per menu dengan snapshot harga dan HPP 40%, pembayaran nontunai, pengeluaran
+**Fitur utama:** laci harian yang dipakai bersama semua karyawan bertugas (modal awal, tutup
+laci, selisih otomatis, rekap input per karyawan), tally penjualan per menu dengan snapshot
+harga dan HPP (HPP per menu dari data resep, selain itu 40% dari harga), pembayaran nontunai, pengeluaran
 per sumber dana (laci / kas utama), uang ekspedisi JNE dengan komisi 20% dan sisa kewajiban,
 stok cup otomatis, laporan harian/periode per lini usaha, audit log berantai hash, dan bot
 Telegram dengan pemahaman chat bebas (Gemini).
@@ -26,6 +30,17 @@ Telegram dengan pemahaman chat bebas (Gemini).
 **Arsitektur singkat:** satu backend FastAPI melayani web (REST, JSON) dan bot Telegram
 (webhook) dengan aturan bisnis yang sama. Data di PostgreSQL (SQLite untuk dev). Setiap
 perubahan data tercatat di `audit_logs`.
+
+## Aset menu dan data resep (tidak ada di repo)
+
+Foto menu, logo toko, dan data HPP resep adalah rahasia bisnis mitra, jadi **tidak disertakan
+di repo** (sudah di `.gitignore`). Tanpa aset itu aplikasi tetap jalan: foto diganti ikon cup,
+logo diganti kotak "3F", dan HPP memakai 40% dari harga. Bila punya asetnya:
+
+- Foto menu: salin `<slug-menu>.webp` (mis. `matcha-og.webp`) ke `frontend/public/menu/`.
+- Logo: salin `logo-3f-fresh.webp` ke `frontend/public/brand/`.
+- HPP per menu: `cd backend` lalu `python scripts/impor_hpp.py <path-csv>` untuk pratinjau,
+  tambah `--simpan` untuk menulis. Bisa juga diisi manual di menu **Master Menu**.
 
 ## Demo
 
@@ -214,7 +229,10 @@ Jangan menjalankan mode polling di laptop bila bot yang sama sudah di-deploy.
 - Penjualan tunai = Σ penjualan − Σ nontunai
 - Laci seharusnya = modal awal + penjualan tunai + uang JNE tunai − setoran tunai − pengeluaran dari laci
 - Selisih = uang fisik akhir − laci seharusnya
-- Laba kotor FnB = Σ (harga − HPP) × qty; HPP = `hpp_persen` (default 40%) dari harga, disimpan per baris
+- Laba kotor FnB = Σ (harga − HPP) × qty. HPP = HPP menu bila diisi (data resep), selain itu
+  `hpp_persen` (default 40%) × harga; nilainya disimpan per baris penjualan saat transaksi.
+- Laba FnB = laba kotor − biaya operasional FnB. Belanja bahan (bahan baku, es batu, galon)
+  **tidak** dikurangkan lagi karena sudah terwakili HPP; laporan menampilkannya terpisah.
 - Komisi JNE = `komisi_jne_persen` (default 20%) × uang JNE; sisa kewajiban = titipan − setoran ke JNE
 - Stok cup = stok awal + restok − terjual ± koreksi (terjual otomatis dari penjualan)
 
@@ -224,10 +242,17 @@ Jangan menjalankan mode polling di laptop bila bot yang sama sudah di-deploy.
 - Login dikunci sementara (5 menit) setelah 5 kali gagal untuk username yang sama.
 - Webhook Telegram hanya menerima request dengan secret token yang benar; token bot dan API key
   hanya disimpan di environment variable, tidak pernah di repo atau log.
-- Karyawan hanya bisa memakai sistem pada jam akses (`jam_akses_mulai`–`jam_akses_selesai`,
-  bisa melewati tengah malam). Admin tidak dibatasi.
-- Karyawan hanya melihat dan mengisi shift miliknya. Selama shift buka, karyawan tidak diberi
-  angka "laci seharusnya" (blind count) agar hitung uang fisik jujur.
+- Karyawan hanya bisa memakai sistem pada jam akses (default 07.30–20.30, bisa diubah di
+  Pengaturan dan bisa melewati tengah malam). Admin tidak dibatasi.
+- Laci dipakai bersama per hari: semua karyawan bertugas mencatat ke sesi laci yang sama dan
+  siapa pun boleh menutupnya; selisih adalah tanggung jawab bersama. Setiap baris menyimpan
+  siapa penginputnya (rekap aktivitas per karyawan), dan void hanya oleh penginput atau admin.
+- Selama laci buka, angka "laci seharusnya" tidak ditampilkan ke karyawan. Rincian (penjualan,
+  nontunai, belanja, JNE) tetap terlihat agar input bisa dicek, jadi ini bukan blind count
+  penuh; tujuannya agar karyawan menghitung uang fisik dulu, bukan menyesuaikan dengan angka.
+- Nominal per transaksi dibatasi maksimal Rp100 juta untuk mencegah salah ketik.
+- Laci yang sudah ditutup hanya bisa dikoreksi admin lewat "buka ulang" dengan alasan wajib
+  (tercatat di audit log), lalu void/tambah transaksi dan tutup lagi.
 - Data transaksi tidak pernah di-edit atau dihapus; koreksi = void + alasan.
 - Setiap aksi (login, input, void, tutup shift, ubah menu/setting/user) tercatat di
   `audit_logs` dengan rantai hash SHA-256. `GET /audit-logs/verify` menunjukkan baris pertama

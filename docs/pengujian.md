@@ -1,16 +1,17 @@
 # Hasil Pengujian Sistem SOFEL
 
-Pengujian backend SOFEL per 13 Desember 2026: 46 test otomatis dan 69 skenario end-to-end lulus semua, dijalankan di PostgreSQL 18 (database yang sama jenisnya dengan server demo). Suite test juga lulus di SQLite. Semua pengujian otomatis dapat diulang dengan perintah di bagian akhir.
+Pengujian SOFEL per 13 Desember 2026 (setelah revisi laci harian bersama dan HPP per menu): 53 test otomatis dan 71 skenario end-to-end lulus semua, dijalankan di PostgreSQL 18 (database yang sama jenisnya dengan server demo). Suite test juga lulus di SQLite, dan frontend (React + TypeScript) lolos pemeriksaan tipe dan build produksi. Semua pengujian otomatis dapat diulang dengan perintah di bagian akhir.
 
 ## Ringkasan
 
 | Jenis pengujian | Alat | Jumlah | Lulus |
 | --- | --- | --- | --- |
-| Unit & integrasi (otomatis) | pytest + TestClient FastAPI, PostgreSQL 18 lokal (juga lulus di SQLite) | 46 test | 46/46 |
-| End-to-end lewat HTTP ke server asli | `scripts/e2e_test.py` (httpx) terhadap uvicorn + PostgreSQL 18 lokal | 69 skenario | 69/69 |
-| Uji coba langsung bot Telegram | Telegram + Gemini asli, oleh pengembang | 6 skenario | Berjalan |
+| Unit & integrasi (otomatis) | pytest + TestClient FastAPI, PostgreSQL 18 lokal (juga lulus di SQLite) | 53 test | 53/53 |
+| End-to-end lewat HTTP ke server asli | `scripts/e2e_test.py` (httpx) terhadap uvicorn + PostgreSQL 18 lokal | 71 skenario | 71/71 |
+| Build frontend | `tsc` + `vite build` | 1 build | Lulus |
+| Uji coba langsung bot Telegram | Telegram + Gemini asli, oleh pengembang | 6 skenario | Berjalan (sebelum revisi laci bersama) |
 
-Cakupan kode (code coverage) pengujian otomatis: **83%** dari 2043 pernyataan di paket `app`.
+Cakupan kode (code coverage) pengujian otomatis: **84%** dari 2153 pernyataan di paket `app`.
 
 ## 1. Pengujian unit dan integrasi (pytest)
 
@@ -46,24 +47,31 @@ Suite dijalankan di database PostgreSQL khusus uji (`sofel_test`); setiap test m
 | 26 | Laba, HPP, JNE, kas utama | laba per lini dan kewajiban jne | Lulus |
 | 27 | Migrasi database | migrasi sesuai model sqlite | Lulus |
 | 28 | Migrasi database | migrasi sesuai model postgres | Lulus |
-| 29 | Rumus & alur tutup shift | rumus murni | Lulus |
-| 30 | Rumus & alur tutup shift | tutup shift tanpa selisih | Lulus |
-| 31 | Rumus & alur tutup shift | selisih tidak memblokir dan alasan menyusul | Lulus |
-| 32 | Rumus & alur tutup shift | blind count karyawan tidak lihat laci seharusnya | Lulus |
-| 33 | Rumus & alur tutup shift | void hanya saat shift buka | Lulus |
-| 34 | Rumus & alur tutup shift | satu shift buka per user dan per lokasi | Lulus |
-| 35 | Rumus & alur tutup shift | karyawan tidak bisa akses shift orang lain | Lulus |
-| 36 | Rumus & alur tutup shift | stok cup otomatis | Lulus |
-| 37 | Bot Telegram | parser nominal dan menu | Lulus |
-| 38 | Bot Telegram | chat belum terdaftar | Lulus |
-| 39 | Bot Telegram | alur shift lengkap lewat bot | Lulus |
-| 40 | Bot Telegram | batal tidak menyimpan | Lulus |
-| 41 | Bot Telegram | chat bebas pakai gemini | Lulus |
-| 42 | Bot Telegram | chat bebas cadangan tanpa gemini | Lulus |
-| 43 | Bot Telegram | di luar jam akses ditolak | Lulus |
-| 44 | Bot Telegram | laporan hanya admin | Lulus |
-| 45 | Bot Telegram | webhook tolak secret salah | Lulus |
-| 46 | Bot Telegram | webhook end to end | Lulus |
+| 29 | HPP per menu, batas nominal, buka ulang laci | hpp menu dipakai bila ada selain itu persen | Lulus |
+| 30 | HPP per menu, batas nominal, buka ulang laci | belanja bahan tidak mengurangi laba dua kali | Lulus |
+| 31 | HPP per menu, batas nominal, buka ulang laci | batas atas nominal | Lulus |
+| 32 | HPP per menu, batas nominal, buka ulang laci | admin buka ulang shift untuk koreksi | Lulus |
+| 33 | HPP per menu, batas nominal, buka ulang laci | skrip impor hpp | Lulus |
+| 34 | Rumus & alur tutup shift | rumus murni | Lulus |
+| 35 | Rumus & alur tutup shift | tutup shift tanpa selisih | Lulus |
+| 36 | Rumus & alur tutup shift | selisih tidak memblokir dan alasan menyusul | Lulus |
+| 37 | Rumus & alur tutup shift | blind count karyawan tidak lihat laci seharusnya | Lulus |
+| 38 | Rumus & alur tutup shift | void hanya saat shift buka | Lulus |
+| 39 | Rumus & alur tutup shift | satu laci buka per lokasi dipakai bersama | Lulus |
+| 40 | Rumus & alur tutup shift | void hanya oleh penginput atau admin | Lulus |
+| 41 | Rumus & alur tutup shift | stok cup otomatis | Lulus |
+| 42 | Bot Telegram | parser nominal dan menu | Lulus |
+| 43 | Bot Telegram | chat belum terdaftar | Lulus |
+| 44 | Bot Telegram | alur shift lengkap lewat bot | Lulus |
+| 45 | Bot Telegram | batal tidak menyimpan | Lulus |
+| 46 | Bot Telegram | chat bebas pakai gemini | Lulus |
+| 47 | Bot Telegram | chat bebas cadangan tanpa gemini | Lulus |
+| 48 | Bot Telegram | di luar jam akses ditolak | Lulus |
+| 49 | Bot Telegram | laporan hanya admin | Lulus |
+| 50 | Bot Telegram | webhook tolak secret salah | Lulus |
+| 51 | Bot Telegram | webhook end to end | Lulus |
+| 52 | Bot Telegram | admin tautkan karyawan lewat bot | Lulus |
+| 53 | Bot Telegram | bot menolak nominal tidak wajar | Lulus |
 
 ### Cakupan kode per modul
 
@@ -75,27 +83,27 @@ Suite dijalankan di database PostgreSQL khusus uji (`sofel_test`); setiap test m
 | `app/deps.py` | 37 | 0 | 100% |
 | `app/enums.py` | 42 | 0 | 100% |
 | `app/main.py` | 34 | 9 | 74% |
-| `app/models.py` | 140 | 0 | 100% |
+| `app/models.py` | 141 | 0 | 100% |
 | `app/routers/audit_logs.py` | 18 | 1 | 94% |
 | `app/routers/auth.py` | 55 | 6 | 89% |
 | `app/routers/cups.py` | 55 | 18 | 67% |
 | `app/routers/expenses.py` | 54 | 23 | 57% |
 | `app/routers/jne.py` | 78 | 30 | 62% |
-| `app/routers/menu.py` | 60 | 25 | 58% |
+| `app/routers/menu.py` | 65 | 21 | 68% |
 | `app/routers/reports.py` | 20 | 5 | 75% |
-| `app/routers/sales.py` | 76 | 12 | 84% |
+| `app/routers/sales.py` | 78 | 12 | 85% |
 | `app/routers/settings.py` | 18 | 1 | 94% |
-| `app/routers/shifts.py` | 90 | 8 | 91% |
+| `app/routers/shifts.py` | 113 | 8 | 93% |
 | `app/routers/telegram.py` | 28 | 7 | 75% |
 | `app/routers/users.py` | 48 | 10 | 79% |
-| `app/schemas.py` | 223 | 0 | 100% |
+| `app/schemas.py` | 239 | 0 | 100% |
 | `app/security.py` | 20 | 2 | 90% |
 | `app/seed.py` | 56 | 7 | 88% |
-| `app/services/common.py` | 37 | 2 | 95% |
-| `app/services/reports.py` | 91 | 6 | 93% |
+| `app/services/common.py` | 36 | 1 | 97% |
+| `app/services/reports.py` | 122 | 10 | 92% |
 | `app/services/settings_service.py` | 43 | 3 | 93% |
 | `app/services/shift_calc.py` | 27 | 0 | 100% |
-| `app/telegram/bot.py` | 302 | 55 | 82% |
+| `app/telegram/bot.py` | 335 | 58 | 83% |
 | `app/telegram/client.py` | 23 | 23 | 0% |
 | `app/telegram/gemini.py` | 30 | 1 | 97% |
 | `app/telegram/link.py` | 21 | 21 | 0% |
@@ -103,7 +111,7 @@ Suite dijalankan di database PostgreSQL khusus uji (`sofel_test`); setiap test m
 | `app/telegram/polling.py` | 33 | 33 | 0% |
 | `app/telegram/set_webhook.py` | 12 | 12 | 0% |
 | `app/timeutil.py` | 9 | 1 | 89% |
-| **Total** | 2043 | 352 | **83%** |
+| **Total** | 2153 | 354 | **84%** |
 
 Modul dengan cakupan rendah adalah skrip operasional (`polling.py`, `set_webhook.py`, `link.py`, `client.py`) yang memanggil server Telegram asli; modul ini diuji manual saat uji coba langsung.
 
@@ -111,7 +119,7 @@ Modul dengan cakupan rendah adalah skrip operasional (`polling.py`, `set_webhook
 
 Skrip `backend/scripts/e2e_test.py` menjalankan skenario bisnis lengkap terhadap server yang benar-benar berjalan (bukan TestClient) dengan database PostgreSQL dan jam sistem asli. Skrip yang sama dapat diarahkan ke server demo di Render.
 
-Target: `http://localhost:8768` · Waktu: 2026-12-13 14:00 · Lulus **69/69** · Durasi 7.3 detik
+Target: `http://localhost:8768` · Waktu: 2026-12-13 19:08 · Lulus **71/71** · Durasi 7.2 detik
 
 | No | Kelompok | Skenario | Hasil |
 | --- | --- | --- | --- |
@@ -120,8 +128,8 @@ Target: `http://localhost:8768` · Waktu: 2026-12-13 14:00 · Lulus **69/69** ·
 | 3 | Autentikasi & otorisasi | Login dengan password salah ditolak (401) | Lulus |
 | 4 | Autentikasi & otorisasi | Akses tanpa token ditolak (401) | Lulus |
 | 5 | Autentikasi & otorisasi | Token palsu ditolak (401) | Lulus |
-| 6 | Autentikasi & otorisasi | Admin membuat akun karyawan e2e_kar1_145214 | Lulus |
-| 7 | Autentikasi & otorisasi | Admin membuat akun karyawan e2e_kar2_145214 | Lulus |
+| 6 | Autentikasi & otorisasi | Admin membuat akun karyawan e2e_kar1_163688 | Lulus |
+| 7 | Autentikasi & otorisasi | Admin membuat akun karyawan e2e_kar2_163688 | Lulus |
 | 8 | Autentikasi & otorisasi | Password pendek (< 8) ditolak validasi (422) | Lulus |
 | 9 | Autentikasi & otorisasi | Karyawan ditolak di endpoint admin /users (403) | Lulus |
 | 10 | Autentikasi & otorisasi | Karyawan ditolak di endpoint admin /reports/harian (403) | Lulus |
@@ -142,53 +150,55 @@ Target: `http://localhost:8768` · Waktu: 2026-12-13 14:00 · Lulus **69/69** ·
 | 25 | Stok cup | Mutasi 'terjual' manual ditolak (422) | Lulus |
 | 26 | Stok cup | Stok = stok awal + restok | Lulus |
 | 27 | Shift, penjualan, tutup shift | Karyawan membuka shift dengan modal Rp100.000 | Lulus |
-| 28 | Shift, penjualan, tutup shift | Shift kedua untuk user yang sama ditolak (409) | Lulus |
-| 29 | Shift, penjualan, tutup shift | Shift kedua di lokasi yang sama ditolak (409) | Lulus |
-| 30 | Shift, penjualan, tutup shift | Karyawan lain tidak bisa melihat shift ini (403) | Lulus |
-| 31 | Shift, penjualan, tutup shift | Input tally 3 menu sekaligus | Lulus |
-| 32 | Shift, penjualan, tutup shift | Subtotal dihitung server (5 × Rp12.000 = Rp60.000) | Lulus |
-| 33 | Shift, penjualan, tutup shift | HPP snapshot 40% (Rp4.800 untuk harga Rp12.000) | Lulus |
-| 34 | Shift, penjualan, tutup shift | Stok cup Matcha berkurang otomatis (5 + 1) | Lulus |
-| 35 | Shift, penjualan, tutup shift | Karyawan lain tidak bisa input ke shift ini (403) | Lulus |
-| 36 | Shift, penjualan, tutup shift | Void penjualan dengan alasan | Lulus |
-| 37 | Shift, penjualan, tutup shift | Void tanpa alasan ditolak (422) | Lulus |
-| 38 | Shift, penjualan, tutup shift | Stok cup kembali setelah void | Lulus |
-| 39 | Shift, penjualan, tutup shift | Catat QRIS Rp30.000 | Lulus |
-| 40 | Shift, penjualan, tutup shift | Catat uang JNE tunai Rp50.000 | Lulus |
-| 41 | Shift, penjualan, tutup shift | Catat belanja es batu dari laci Rp10.000 | Lulus |
-| 42 | Shift, penjualan, tutup shift | Karyawan tidak boleh pengeluaran kas utama (403) | Lulus |
-| 43 | Shift, penjualan, tutup shift | Blind count: karyawan tidak melihat laci seharusnya | Lulus |
-| 44 | Shift, penjualan, tutup shift | Ringkasan: penjualan Rp120.000, tunai Rp90.000 | Lulus |
-| 45 | Shift, penjualan, tutup shift | Admin melihat laci sebelum setoran Rp230.000 | Lulus |
-| 46 | Shift, penjualan, tutup shift | Tutup shift dengan selisih tidak diblokir | Lulus |
-| 47 | Shift, penjualan, tutup shift | Laci seharusnya = 100rb + 90rb + 50rb − 200rb − 10rb = Rp30.000 | Lulus |
-| 48 | Shift, penjualan, tutup shift | Selisih = 25rb − 30rb = −Rp5.000 dan ditandai perlu alasan | Lulus |
-| 49 | Shift, penjualan, tutup shift | Alasan selisih bisa dilengkapi setelah tutup | Lulus |
-| 50 | Shift, penjualan, tutup shift | Input ke shift yang sudah tutup ditolak (409) | Lulus |
-| 51 | Shift, penjualan, tutup shift | Void data shift yang sudah tutup ditolak (409) | Lulus |
-| 52 | Snapshot harga & HPP | Ubah harga menu tidak mengubah penjualan lama | Lulus |
-| 53 | Snapshot harga & HPP | Pengaturan HPP di luar 0–100 ditolak (422) | Lulus |
-| 54 | Ekspedisi JNE & kas utama | Komisi toko 20% dari uang JNE (Rp10.000 dari Rp50.000) | Lulus |
-| 55 | Ekspedisi JNE & kas utama | Admin mencatat setoran titipan ke JNE | Lulus |
-| 56 | Ekspedisi JNE & kas utama | Sisa kewajiban ke JNE berkurang sebesar setoran | Lulus |
-| 57 | Ekspedisi JNE & kas utama | Admin mencatat gaji dari kas utama | Lulus |
-| 58 | Ekspedisi JNE & kas utama | Laporan kas utama: saldo = masuk − keluar | Lulus |
-| 59 | Laporan | Laporan harian memuat penjualan shift uji (≥ Rp120.000) | Lulus |
-| 60 | Laporan | Laba kotor = penjualan − HPP | Lulus |
-| 61 | Laporan | Laba bersih = laba FnB + laba ekspedisi − pengeluaran umum | Lulus |
-| 62 | Laporan | Shift uji muncul dengan selisih −Rp5.000 | Lulus |
-| 63 | Laporan | Menu terlaris terisi | Lulus |
-| 64 | Laporan | Rentang laporan terbalik ditolak (422) | Lulus |
-| 65 | Audit log | Login, buka/tutup shift, create, void tercatat | Lulus |
-| 66 | Audit log | Login gagal tercatat | Lulus |
-| 67 | Audit log | Setiap baris menyimpan hash baris sebelumnya | Lulus |
-| 68 | Audit log | Verifikasi seluruh rantai hash valid | Lulus |
-| 69 | Autentikasi & otorisasi | Akun yang dinonaktifkan langsung kehilangan akses (401) | Lulus |
+| 28 | Shift, penjualan, tutup shift | Laci kedua di lokasi yang sama ditolak (409) | Lulus |
+| 29 | Shift, penjualan, tutup shift | Karyawan kedua melihat laci hari ini yang sama (laci bersama) | Lulus |
+| 30 | Shift, penjualan, tutup shift | Input tally 3 menu sekaligus | Lulus |
+| 31 | Shift, penjualan, tutup shift | Subtotal dihitung server (5 × Rp12.000 = Rp60.000) | Lulus |
+| 32 | Shift, penjualan, tutup shift | HPP snapshot 40% (Rp4.800 untuk harga Rp12.000) | Lulus |
+| 33 | Shift, penjualan, tutup shift | Stok cup Matcha berkurang otomatis (5 + 1) | Lulus |
+| 34 | Shift, penjualan, tutup shift | Karyawan kedua mencatat ke laci yang sama | Lulus |
+| 35 | Shift, penjualan, tutup shift | Karyawan pertama tidak bisa void input karyawan kedua (403) | Lulus |
+| 36 | Shift, penjualan, tutup shift | Rekap aktivitas memisahkan input per karyawan | Lulus |
+| 37 | Shift, penjualan, tutup shift | Karyawan kedua void input sendiri | Lulus |
+| 38 | Shift, penjualan, tutup shift | Void penjualan dengan alasan | Lulus |
+| 39 | Shift, penjualan, tutup shift | Void tanpa alasan ditolak (422) | Lulus |
+| 40 | Shift, penjualan, tutup shift | Stok cup kembali setelah void | Lulus |
+| 41 | Shift, penjualan, tutup shift | Catat QRIS Rp30.000 | Lulus |
+| 42 | Shift, penjualan, tutup shift | Catat uang JNE tunai Rp50.000 | Lulus |
+| 43 | Shift, penjualan, tutup shift | Catat belanja es batu dari laci Rp10.000 | Lulus |
+| 44 | Shift, penjualan, tutup shift | Karyawan tidak boleh pengeluaran kas utama (403) | Lulus |
+| 45 | Shift, penjualan, tutup shift | Blind count: karyawan tidak melihat laci seharusnya | Lulus |
+| 46 | Shift, penjualan, tutup shift | Ringkasan: penjualan Rp120.000, tunai Rp90.000 | Lulus |
+| 47 | Shift, penjualan, tutup shift | Admin melihat laci sebelum setoran Rp230.000 | Lulus |
+| 48 | Shift, penjualan, tutup shift | Tutup shift dengan selisih tidak diblokir | Lulus |
+| 49 | Shift, penjualan, tutup shift | Laci seharusnya = 100rb + 90rb + 50rb − 200rb − 10rb = Rp30.000 | Lulus |
+| 50 | Shift, penjualan, tutup shift | Selisih = 25rb − 30rb = −Rp5.000 dan ditandai perlu alasan | Lulus |
+| 51 | Shift, penjualan, tutup shift | Alasan selisih bisa dilengkapi setelah tutup | Lulus |
+| 52 | Shift, penjualan, tutup shift | Input ke shift yang sudah tutup ditolak (409) | Lulus |
+| 53 | Shift, penjualan, tutup shift | Void data shift yang sudah tutup ditolak (409) | Lulus |
+| 54 | Snapshot harga & HPP | Ubah harga menu tidak mengubah penjualan lama | Lulus |
+| 55 | Snapshot harga & HPP | Pengaturan HPP di luar 0–100 ditolak (422) | Lulus |
+| 56 | Ekspedisi JNE & kas utama | Komisi toko 20% dari uang JNE (Rp10.000 dari Rp50.000) | Lulus |
+| 57 | Ekspedisi JNE & kas utama | Admin mencatat setoran titipan ke JNE | Lulus |
+| 58 | Ekspedisi JNE & kas utama | Sisa kewajiban ke JNE berkurang sebesar setoran | Lulus |
+| 59 | Ekspedisi JNE & kas utama | Admin mencatat gaji dari kas utama | Lulus |
+| 60 | Ekspedisi JNE & kas utama | Laporan kas utama: saldo = masuk − keluar | Lulus |
+| 61 | Laporan | Laporan harian memuat penjualan shift uji (≥ Rp120.000) | Lulus |
+| 62 | Laporan | Laba kotor = penjualan − HPP | Lulus |
+| 63 | Laporan | Laba bersih = laba FnB + laba ekspedisi − pengeluaran umum | Lulus |
+| 64 | Laporan | Shift uji muncul dengan selisih −Rp5.000 | Lulus |
+| 65 | Laporan | Menu terlaris terisi | Lulus |
+| 66 | Laporan | Rentang laporan terbalik ditolak (422) | Lulus |
+| 67 | Audit log | Login, buka/tutup shift, create, void tercatat | Lulus |
+| 68 | Audit log | Login gagal tercatat | Lulus |
+| 69 | Audit log | Setiap baris menyimpan hash baris sebelumnya | Lulus |
+| 70 | Audit log | Verifikasi seluruh rantai hash valid | Lulus |
+| 71 | Autentikasi & otorisasi | Akun yang dinonaktifkan langsung kehilangan akses (401) | Lulus |
 
 
 ## 3. Uji coba langsung bot Telegram
 
-Dilakukan pada 13 Desember 2026 dengan bot @sofel_toko3f_bot, Gemini (`gemini-flash-lite-latest`, cadangan `gemini-3.1-flash-lite`) dan server lokal mode polling.
+Dilakukan pada 13 Desember 2026 sebelum revisi laci harian bersama, dengan bot @sofel_toko3f_bot, Gemini (`gemini-flash-lite-latest`, cadangan `gemini-3.1-flash-lite`) dan server lokal mode polling.
 
 | Skenario | Hasil |
 | --- | --- |
@@ -208,13 +218,19 @@ Dilakukan pada 13 Desember 2026 dengan bot @sofel_toko3f_bot, Gemini (`gemini-fl
 | Model Gemini default lambat (± 20 detik) dan sesekali 503 | Pindah ke model lite (± 1 detik) dengan model cadangan dan parser aturan |
 | Pencocokan menu terlalu longgar ('matcha oreo' terbaca 'Matcha OG') | Ambang kemiripan dinaikkan; ditambah test |
 | Jam palsu di test tidak berlaku untuk bot | Waktu sistem dibaca lewat satu fungsi `timeutil.now_local` |
+| Nominal tidak punya batas atas (salah ketik nol kebanyakan merusak laporan) | Maks Rp100 juta per transaksi di API dan bot; ditambah test |
+| Shift yang sudah ditutup tidak bisa dikoreksi sama sekali | Admin bisa membuka ulang laci dengan alasan wajib, tercatat di audit log; ditambah test |
+| Laba FnB mengurangi biaya bahan dua kali (lewat HPP dan lewat belanja bahan) | Belanja bahan baku, es batu, galon dicatat terpisah dan tidak mengurangi laba lagi; ditambah test |
+| HPP pukul rata 40% jauh di bawah data resep mitra (52–68%) | HPP per menu dari data resep (diimpor dari CSV lokal, tidak masuk repo), sisanya tetap 40% |
+| Dua karyawan dengan jadwal tumpang tindih memakai satu laci | Laci jadi sesi harian bersama; input tetap tercatat per karyawan dan direkap |
 
 ## Cara mengulang pengujian
 
 ```powershell
 cd backend
 .venv\Scripts\Activate.ps1
-pytest                                   # unit & integrasi
+pytest                                   # unit & integrasi (SQLite)
+$env:SOFEL_TEST_ON_POSTGRES="1"; pytest  # di PostgreSQL (SOFEL_TEST_DATABASE_URL di .env)
 pytest --cov=app --cov-report=term       # dengan cakupan kode
 # end-to-end: jalankan server dulu (uvicorn app.main:app), lalu
 python scripts/e2e_test.py --base http://localhost:8000 --password <password-admin> --out hasil.md
