@@ -80,6 +80,50 @@ Laporan (`/reports/harian`, `/reports/periode`, `/reports/kas-utama`), manajemen
 sisa kewajiban (`/jne/remittances`, `/jne/kewajiban`), audit log (`/audit-logs`,
 `/audit-logs/verify`).
 
+## Bot Telegram
+
+Karyawan bisa input lewat Telegram dengan perintah atau chat biasa. Chat biasa dipahami oleh
+Gemini (Google AI Studio). Gemini hanya mengubah teks menjadi data terstruktur; semua input
+selalu ditampilkan dulu dengan tombol **Simpan / Batal** sebelum disimpan. Bila Gemini tidak
+tersedia (key kosong, kuota habis, server sibuk), bot otomatis memakai parser berbasis aturan.
+Aksi dari bot memakai fungsi API yang sama dengan web dan tercatat di audit log dengan
+`sumber = telegram`.
+
+Isi di `backend/.env`: `SOFEL_TELEGRAM_BOT_TOKEN` (dari @BotFather), `SOFEL_GEMINI_API_KEY`
+(dari AI Studio), dan `SOFEL_TELEGRAM_WEBHOOK_SECRET` (string acak).
+
+Menjalankan di laptop (mode polling, tidak perlu URL publik):
+
+```powershell
+cd backend
+python -m app.telegram.polling
+```
+
+Lalu kirim `/start` ke bot untuk melihat Chat ID, dan hubungkan ke akun SOFEL:
+
+```powershell
+python -m app.telegram.link admin 123456789
+```
+
+(atau lewat `PATCH /users/{id}` dengan field `telegram_chat_id`).
+
+Saat deploy, daftarkan webhook sekali:
+
+```powershell
+python -m app.telegram.set_webhook https://domain-anda/api/v1/telegram/webhook
+```
+
+| Perintah | Contoh |
+| --- | --- |
+| `/buka` | `/buka 100rb` (modal laci; tambah `cfd` untuk lokasi CFD) |
+| `/jual` | `/jual matcha og 5, sie teh l 12` |
+| `/nontunai` | `/nontunai qris 30rb` |
+| `/belanja` | `/belanja es batu 15rb` |
+| `/jne` | `/jne 50rb` (tunai) atau `/jne qris 50rb` |
+| `/tutup` | `/tutup 30rb 200rb` (uang sisa di laci, lalu setoran) |
+| `/ringkas`, `/stok`, `/laporan` | angka shift berjalan, stok cup, laporan hari ini (admin) |
+| chat biasa | `tadi laku matcha og 5 sama es teh 12, beli es batu 15rb` |
+
 ## Rumus utama
 
 - Penjualan tunai = Σ penjualan − Σ nontunai
