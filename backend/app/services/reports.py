@@ -10,7 +10,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.enums import DepositMetode, Lini, RecordStatus, ShiftStatus, SumberDana
+from app.enums import DepositMetode, ExpenseKategori, Lini, RecordStatus, ShiftStatus, SumberDana
 from app.models import (
     ExpeditionDeposit,
     Expense,
@@ -24,6 +24,10 @@ from app.models import (
 )
 
 AKTIF = RecordStatus.aktif
+
+# Belanja bahan (bahan baku, es batu, galon) sudah terwakili HPP per cup, jadi tidak
+# dikurangkan lagi dari laba FnB. Dicatat terpisah untuk arus kas.
+KATEGORI_BAHAN = {ExpenseKategori.bahan_baku, ExpenseKategori.es_batu, ExpenseKategori.galon}
 
 
 def hitung_laba_kotor(baris: list[tuple[int, int, int]]) -> int:
@@ -103,9 +107,15 @@ def laporan_periode(db: Session, mulai: date, selesai: date, top_n: int = 10) ->
     exp_kategori: dict[str, int] = defaultdict(int)
     exp_lini: dict[str, int] = defaultdict(int)
     exp_sumber: dict[str, int] = defaultdict(int)
+    biaya_lini: dict[str, int] = defaultdict(int)  # pengeluaran yang mengurangi laba
+    belanja_bahan = 0
     for tgl, kat, lini, sumber, nominal in exp_rows:
         exp_kategori[kat.value] += nominal
         exp_lini[lini.value] += nominal
+        if kat in KATEGORI_BAHAN:
+            belanja_bahan += nominal
+        else:
+            biaya_lini[lini.value] += nominal
         exp_sumber[sumber.value] += nominal
         per_hari[tgl]["pengeluaran"] += nominal
     total_pengeluaran = sum(exp_kategori.values())
@@ -133,9 +143,9 @@ def laporan_periode(db: Session, mulai: date, selesai: date, top_n: int = 10) ->
     total_setoran = sum(s.setoran_tunai or 0 for s, _ in shift_rows if s.status == ShiftStatus.tutup)
 
     # --- Per lini usaha ---
-    fnb_keluar = exp_lini.get(Lini.fnb.value, 0)
-    eks_keluar = exp_lini.get(Lini.ekspedisi.value, 0)
-    umum_keluar = exp_lini.get(Lini.umum.value, 0)
+    fnb_keluar = biaya_lini.get(Lini.fnb.value, 0)
+    eks_keluar = biaya_lini.get(Lini.ekspedisi.value, 0)
+    umum_keluar = biaya_lini.get(Lini.umum.value, 0)
     fnb_laba = laba_kotor - fnb_keluar
     eks_laba = jne_komisi - eks_keluar
 
@@ -169,8 +179,11 @@ def laporan_periode(db: Session, mulai: date, selesai: date, top_n: int = 10) ->
             "per_kategori": dict(exp_kategori),
             "per_lini": dict(exp_lini),
             "per_sumber_dana": dict(exp_sumber),
+            "belanja_bahan": belanja_bahan,
+            "biaya_operasional": total_pengeluaran - belanja_bahan,
         },
         "laba_per_lini": {
+            # laba_kotor = penjualan − HPP; pengeluaran = biaya operasional FnB (tanpa belanja bahan)
             "fnb": {"laba_kotor": laba_kotor, "pengeluaran": fnb_keluar, "laba": fnb_laba},
             "ekspedisi": {"komisi": jne_komisi, "pengeluaran": eks_keluar, "laba": eks_laba},
             "umum": {"pengeluaran": umum_keluar},

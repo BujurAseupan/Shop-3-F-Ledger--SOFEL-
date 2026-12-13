@@ -17,8 +17,12 @@ from app.enums import (
     SumberDana,
 )
 
-Rupiah = Field(ge=0, description="Nominal dalam rupiah (bilangan bulat)")
-RupiahPos = Field(gt=0, description="Nominal dalam rupiah, harus > 0")
+# Batas atas nominal satu transaksi: mencegah salah ketik (mis. nol kebanyakan) merusak laporan.
+MAX_RUPIAH = 100_000_000
+MAX_QTY_CUP = 100_000
+
+Rupiah = Field(ge=0, le=MAX_RUPIAH, description="Nominal dalam rupiah (bilangan bulat, maks Rp100 juta)")
+RupiahPos = Field(gt=0, le=MAX_RUPIAH, description="Nominal dalam rupiah, > 0 dan maks Rp100 juta")
 
 
 class ORM(BaseModel):
@@ -113,6 +117,8 @@ class MenuItemIn(BaseModel):
     cup_type_id: int | None = Field(default=None, description="Jenis cup yang terpakai; kosong = tidak memotong stok")
     nama: str = Field(min_length=1, max_length=100)
     harga: int = RupiahPos
+    hpp: int | None = Field(default=None, ge=0, le=MAX_RUPIAH,
+                            description="HPP per cup (rupiah). Kosong = pakai hpp_persen × harga")
     aktif: bool = True
 
 
@@ -120,7 +126,9 @@ class MenuItemUpdate(BaseModel):
     category_id: int | None = None
     cup_type_id: int | None = None
     nama: str | None = Field(default=None, min_length=1, max_length=100)
-    harga: int | None = Field(default=None, gt=0)
+    harga: int | None = Field(default=None, gt=0, le=MAX_RUPIAH)
+    hpp: int | None = Field(default=None, ge=0, le=MAX_RUPIAH,
+                            description="HPP per cup; kirim null untuk kembali ke hpp_persen")
     aktif: bool | None = None
 
 
@@ -130,13 +138,14 @@ class MenuItemOut(ORM):
     cup_type_id: int | None
     nama: str
     harga: int
+    hpp: int | None = Field(default=None, description="HPP per cup (hanya terlihat oleh admin)")
     aktif: bool
 
 
 class CupMovementIn(BaseModel):
     cup_type_id: int
     jenis: CupMovementJenis = Field(description="stok_awal / restok / koreksi ('terjual' otomatis dari penjualan)")
-    qty: int = Field(description="Positif menambah stok, negatif mengurangi (koreksi)")
+    qty: int = Field(ge=-MAX_QTY_CUP, le=MAX_QTY_CUP, description="Positif menambah stok, negatif mengurangi (koreksi)")
     tanggal: date | None = Field(default=None, description="Default hari ini")
     keterangan: str | None = None
 
@@ -162,18 +171,22 @@ class CupStockOut(BaseModel):
 # ---------- Shift ----------
 class ShiftOpen(BaseModel):
     lokasi: Lokasi = Lokasi.toko
-    modal_awal: int = Field(default=0, ge=0, description="Uang kembalian di laci saat shift dibuka")
+    modal_awal: int = Field(default=0, ge=0, le=MAX_RUPIAH, description="Uang kembalian di laci saat shift dibuka")
 
 
 class ShiftClose(BaseModel):
-    uang_fisik_akhir: int = Field(ge=0, description="Uang fisik yang tersisa di laci SETELAH setoran diambil (hasil hitung karyawan)")
-    setoran_tunai: int = Field(ge=0, description="Uang tunai yang diserahkan ke pemilik (masuk kas utama)")
+    uang_fisik_akhir: int = Field(ge=0, le=MAX_RUPIAH, description="Uang fisik yang tersisa di laci SETELAH setoran diambil (hasil hitung karyawan)")
+    setoran_tunai: int = Field(ge=0, le=MAX_RUPIAH, description="Uang tunai yang diserahkan ke pemilik (masuk kas utama)")
     alasan_selisih: str | None = Field(default=None, max_length=500,
                                        description="Isi bila uang fisik tidak sama dengan seharusnya")
 
 
 class ShiftAlasan(BaseModel):
     alasan_selisih: str = Field(min_length=3, max_length=500)
+
+
+class ShiftReopen(BaseModel):
+    alasan: str = Field(min_length=5, max_length=500, description="Kenapa shift dibuka ulang (tercatat di audit log)")
 
 
 class ShiftOut(ORM):

@@ -67,10 +67,12 @@ def test_laba_per_lini_dan_kewajiban_jne(client, kary_h, admin_h, menu):
     tgl = client.get(f"{API}/shifts/{sid}", headers=kary_h).json()["tanggal"]
     rep = client.get(f"{API}/reports/harian", params={"tanggal": tgl}, headers=admin_h).json()
     lini = rep["laba_per_lini"]
-    assert lini["fnb"] == {"laba_kotor": 60_000, "pengeluaran": 6_000, "laba": 54_000}
+    # galon = belanja bahan, sudah terwakili HPP → tidak mengurangi laba lagi
+    assert lini["fnb"] == {"laba_kotor": 60_000, "pengeluaran": 0, "laba": 60_000}
+    assert rep["pengeluaran"]["belanja_bahan"] == 6_000
     assert lini["ekspedisi"] == {"komisi": 15_000, "pengeluaran": 0, "laba": 15_000}  # 20% × 75.000
     assert lini["umum"] == {"pengeluaran": 20_000}
-    assert lini["laba_bersih"] == 54_000 + 15_000 - 20_000
+    assert lini["laba_bersih"] == 60_000 + 15_000 - 20_000
 
     kw = client.get(f"{API}/jne/kewajiban", headers=admin_h).json()
     assert kw == {"uang_masuk": 75_000, "komisi_toko": 15_000, "titipan_jne": 60_000,

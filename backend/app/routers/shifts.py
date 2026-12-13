@@ -4,10 +4,10 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select
 
 from app import audit
-from app.deps import DB, CurrentUser
+from app.deps import DB, AdminUser, CurrentUser
 from app.enums import Role, ShiftStatus
 from app.models import Shift, User
-from app.schemas import ShiftAlasan, ShiftClose, ShiftCloseResult, ShiftOpen, ShiftOut, ShiftSummary
+from app.schemas import ShiftAlasan, ShiftClose, ShiftCloseResult, ShiftOpen, ShiftOut, ShiftReopen, ShiftSummary
 from app.services.common import ensure_shift_access, get_or_404
 from app.services.shift_calc import expected_drawer, hitung_selisih, shift_totals
 from app.timeutil import today_local, utcnow
@@ -124,6 +124,31 @@ def close_shift(db: DB, user: CurrentUser, shift_id: int, body: ShiftClose):
                  data_lama=lama, data_baru=audit.snapshot(shift))
     db.commit()
     return ShiftCloseResult(shift=ShiftOut.model_validate(shift), ringkasan=build_summary(db, shift, user))
+
+
+@router.post("/{shift_id}/buka-ulang", response_model=ShiftOut, summary="Buka ulang shift yang sudah ditutup (admin)")
+def reopen_shift(db: DB, admin: AdminUser, shift_id: int, body: ShiftReopen):
+    """Untuk koreksi salah input setelah shift ditutup. Angka tutup (setoran, uang fisik,
+    selisih) dikosongkan, admin lalu bisa void/menambah baris dan menutup ulang shift.
+    Alasan dan nilai lama tercatat di audit log."""
+    shift = get_or_404(db, Shift, shift_id, "Shift")
+    if shift.status != ShiftStatus.tutup:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Shift masih buka")
+    if db.scalar(select(Shift.id).where(Shift.lokasi == shift.lokasi, Shift.status == ShiftStatus.buka)):
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            f"Masih ada shift buka di lokasi {shift.lokasi.value}; tutup dulu")
+    if db.scalar(select(Shift.id).where(Shift.user_id == shift.user_id, Shift.status == ShiftStatus.buka)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Karyawan pemilik shift masih punya shift buka")
+    lama = audit.snapshot(shift)
+    shift.status = ShiftStatus.buka
+    shift.uang_fisik_akhir = shift.setoran_tunai = shift.laci_seharusnya = shift.selisih = None
+    shift.alasan_selisih = None
+    shift.ditutup_at = None
+    db.flush()
+    audit.record(db, user_id=admin.id, aksi="buka_ulang_shift", tabel="shifts", record_id=shift.id,
+                 data_lama=lama, data_baru={**audit.snapshot(shift), "alasan_buka_ulang": body.alasan})
+    db.commit()
+    return shift
 
 
 @router.patch("/{shift_id}/alasan", response_model=ShiftOut, summary="Lengkapi alasan selisih setelah tutup")

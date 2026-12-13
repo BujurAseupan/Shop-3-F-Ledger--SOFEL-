@@ -23,7 +23,7 @@ from app.routers import expenses as expenses_router
 from app.routers import jne as jne_router
 from app.routers import sales as sales_router
 from app.routers import shifts as shifts_router
-from app.schemas import DepositIn, ExpenseIn, NoncashIn, SaleLine, SalesTallyIn, ShiftClose, ShiftOpen
+from app.schemas import MAX_RUPIAH, DepositIn, ExpenseIn, NoncashIn, SaleLine, SalesTallyIn, ShiftClose, ShiftOpen
 from app.services.reports import laporan_periode
 from app.services.settings_service import within_access_hours
 from app.telegram import parser
@@ -333,6 +333,14 @@ class Bot:
         return t
 
     def _propose(self, chat_id, user: User, actions: list[dict], unknown: list[str] | None = None):
+        for a in actions:
+            for key in ("modal", "nominal", "uang_fisik", "setoran"):
+                v = a.get(key)
+                if isinstance(v, (int, float)) and not 0 <= v <= MAX_RUPIAH:
+                    raise BotError(f"Nominal {rp(int(v))} di luar batas (maks {rp(MAX_RUPIAH)}). Cek lagi angkanya.")
+            for i in a.get("items") or []:
+                if not 0 < i.get("qty", 0) <= 10000:
+                    raise BotError(f"Jumlah {i.get('qty')} cup tidak wajar. Cek lagi angkanya.")
         p = TelegramPending(chat_id=str(chat_id), user_id=user.id, payload=json.dumps(actions))
         self.db.add(p)
         self.db.commit()

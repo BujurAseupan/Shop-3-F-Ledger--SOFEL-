@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from app.enums import ShiftStatus
-from app.models import AuditLog, Sale, Shift, User
+from app.models import AuditLog, Sale, Shift, TelegramPending, User
 from app.telegram import parser
 from app.telegram.bot import Bot
 
@@ -215,3 +215,14 @@ def test_admin_tautkan_karyawan_lewat_bot(db, jam):
     assert "sudah dipakai akun 'sari'" in fake.last
     say(2000, "/tautkan budi 3000")  # karyawan tidak boleh
     assert "hanya untuk admin" in fake.last
+
+
+def test_bot_menolak_nominal_tidak_wajar(db, jam):
+    sari = db.scalar(select(User).where(User.username == "sari"))
+    sari.telegram_chat_id = "555"
+    db.commit()
+    fake = FakeTelegram()
+    bot = Bot(db, fake, gemini=lambda t, n: None)
+    bot.handle_update({"message": {"chat": {"id": 555}, "text": "/buka 5000jt"}})
+    assert "di luar batas" in fake.last
+    assert db.scalar(select(TelegramPending)) is None
