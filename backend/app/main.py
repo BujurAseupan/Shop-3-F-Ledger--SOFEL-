@@ -2,7 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import audit_logs, auth, settings as settings_router, users
+from app.routers import audit_logs, auth, cups, expenses, jne, menu, reports, sales, shifts, users
+from app.routers import settings as settings_router
 
 settings = get_settings()
 
@@ -34,5 +35,9 @@ def health():
 
 
 API = "/api/v1"
-for r in (auth.router, users.router, settings_router.router, audit_logs.router):
+ROUTERS = (
+    auth.router, users.router, settings_router.router, menu.router, cups.router,
+    shifts.router, sales.router, expenses.router, jne.router, reports.router, audit_logs.router,
+)
+for r in ROUTERS:
     app.include_router(r, prefix=API)
