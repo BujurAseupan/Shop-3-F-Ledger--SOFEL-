@@ -1,5 +1,5 @@
 import logging
-
+import os
 import threading
 from contextlib import asynccontextmanager
 
@@ -31,8 +31,15 @@ def _auto_webhook() -> None:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    if settings.auto_migrate:
+        from app import bootstrap
+        bootstrap.run()
     if settings.telegram_bot_token and settings.public_url:
-        threading.Thread(target=_auto_webhook, daemon=True).start()
+        if os.environ.get("VERCEL"):
+            # Serverless: thread latar bisa dibekukan, jadi daftarkan langsung
+            _auto_webhook()
+        else:
+            threading.Thread(target=_auto_webhook, daemon=True).start()
     yield
 
 

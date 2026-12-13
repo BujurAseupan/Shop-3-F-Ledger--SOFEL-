@@ -121,7 +121,7 @@ Modul dengan cakupan rendah adalah skrip operasional (`polling.py`, `set_webhook
 
 ## 2. Pengujian end-to-end lewat HTTP
 
-Skrip `backend/scripts/e2e_test.py` menjalankan skenario bisnis lengkap terhadap server yang benar-benar berjalan (bukan TestClient) dengan database PostgreSQL dan jam sistem asli. Skrip yang sama dapat diarahkan ke server demo di Render.
+Skrip `backend/scripts/e2e_test.py` menjalankan skenario bisnis lengkap terhadap server yang benar-benar berjalan (bukan TestClient) dengan database PostgreSQL dan jam sistem asli. Skrip yang sama dapat diarahkan ke server demo (Vercel).
 
 Target: `http://localhost:8768` · Waktu: 2026-12-13 19:48 · Lulus **73/73** · Durasi 7.4 detik
 

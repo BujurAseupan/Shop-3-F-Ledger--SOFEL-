@@ -3,7 +3,8 @@
 Hasil akhir: web SOFEL online di `https://sofel-web.onrender.com`, API di
 `https://sofel-api.onrender.com` (Swagger di `/docs`), database PostgreSQL di Neon, dan bot
 Telegram yang menyala lewat webhook tanpa laptop menyala.
-Perkiraan waktu: 20–30 menit. Semua akun gratis, tanpa kartu kredit.
+Perkiraan waktu: 20–30 menit. Paket free, tetapi **Render kini meminta kartu kredit** sebelum
+membuat service (per Desember 2026). Panduan utama sekarang [deploy-vercel-neon.md](deploy-vercel-neon.md).
 
 > Jangan pernah menempel password, token, atau API key di chat atau di file yang di-commit.
 > Semua rahasia diisi langsung di dashboard Render.

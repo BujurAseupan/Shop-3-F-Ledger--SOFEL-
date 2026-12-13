@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     admin_username: str = "admin"
     admin_password: str | None = None
     enforce_access_hours: bool = True
+    # true = jalankan migrasi + seed saat server start (untuk hosting tanpa start command, mis. Vercel)
+    auto_migrate: bool = False
 
     # Bot Telegram & Gemini (opsional; kosong = fitur nonaktif)
     telegram_bot_token: str | None = None
@@ -54,8 +56,18 @@ class Settings(BaseSettings):
         return self
 
     public_url: str | None = Field(
-        default=None, validation_alias=AliasChoices("SOFEL_PUBLIC_URL", "RENDER_EXTERNAL_URL"),
+        default=None,
+        validation_alias=AliasChoices("SOFEL_PUBLIC_URL", "RENDER_EXTERNAL_URL",
+                                      "VERCEL_PROJECT_PRODUCTION_URL"),
         description="URL publik server; bila ada, webhook Telegram didaftarkan otomatis saat start")
+
+    @field_validator("public_url")
+    @classmethod
+    def add_scheme(cls, v: str | None) -> str | None:
+        # Vercel memberi domain tanpa skema, mis. "sofel.vercel.app"
+        if v and "://" not in v:
+            v = "https://" + v
+        return v
 
     @property
     def telegram_secret_token(self) -> str:

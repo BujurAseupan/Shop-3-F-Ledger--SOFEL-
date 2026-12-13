@@ -15,8 +15,9 @@ Capstone Project Informatika UNSIL 2026.
 | `backend/app/reset.py` | Kosongkan data uji (`python -m app.reset`), dengan konfirmasi |
 | `backend/scripts/impor_hpp.py` | Impor HPP per menu dari CSV lokal (data resep, tidak disimpan di repo) |
 | `docs/pengujian.md` | Hasil pengujian lengkap untuk laporan |
-| `docs/deploy-render-neon.md` | Panduan deploy demo gratis (Render + Neon) |
-| `render.yaml` | Blueprint Render |
+| `docs/deploy-vercel-neon.md` | Panduan deploy demo gratis (Vercel + Neon) |
+| `vercel.json` | Konfigurasi Vercel (web + API dalam satu project) |
+| `docs/deploy-render-neon.md`, `render.yaml` | Alternatif Render (butuh kartu kredit) |
 | `frontend/` | Aplikasi web karyawan & admin (React, TypeScript, Vite, Tailwind) |
 | `docs/panduan-demo.md` | Langkah demo untuk presentasi |
 | `jalankan.ps1` | Menyiapkan dan menjalankan backend + frontend sekaligus (Windows) |
@@ -139,11 +140,12 @@ dan tautkan ulang Telegram. Skrip menolak jalan bila `SOFEL_ENV` bukan `dev`, ke
 
 ## Deploy demo (gratis)
 
-Render (API + bot via webhook) dan Neon (PostgreSQL). Ikuti
-[docs/deploy-render-neon.md](docs/deploy-render-neon.md). Ringkasnya: buat database di Neon,
-lalu di Render pilih **New → Blueprint** dengan repo ini; isi `SOFEL_DATABASE_URL`,
-`SOFEL_ADMIN_PASSWORD`, `SOFEL_TELEGRAM_BOT_TOKEN`, dan `SOFEL_GEMINI_API_KEY` di dashboard.
-Migrasi, seed, dan pendaftaran webhook Telegram berjalan otomatis saat server start.
+Vercel (web + API + bot via webhook, tanpa kartu kredit) dan Neon (PostgreSQL). Ikuti
+[docs/deploy-vercel-neon.md](docs/deploy-vercel-neon.md). Ringkasnya: import repo ini di Vercel
+(root repo, `vercel.json` sudah mengatur dua service), isi env var `SOFEL_*` termasuk
+`SOFEL_AUTO_MIGRATE=true`, lalu deploy. Migrasi, seed, dan pendaftaran webhook Telegram berjalan
+otomatis saat server start. Alternatif Render ada di
+[docs/deploy-render-neon.md](docs/deploy-render-neon.md), tetapi Render kini meminta kartu kredit.
 
 ### Memakai PostgreSQL
 
@@ -163,8 +165,9 @@ Dua cara mendapatkan API:
 1. **Jalankan sendiri** di laptop dengan langkah "Menjalankan backend" di atas. Login awal:
    username `admin`, password sesuai `SOFEL_ADMIN_PASSWORD` di `.env` Anda. Buat akun karyawan
    uji lewat `POST /users`.
-2. **Pakai server demo** (setelah di-deploy ke Render): base URL `https://<service>.onrender.com/api/v1`;
-   minta akun ke pengurus backend. Origin frontend perlu ditambahkan ke `SOFEL_CORS_ORIGINS`.
+2. **Pakai server demo** (setelah di-deploy ke Vercel): base URL `https://<domain>/api/v1`;
+   minta akun ke pengurus backend. Web di domain yang sama tidak butuh CORS; origin lain perlu
+   ditambahkan ke `SOFEL_CORS_ORIGINS`.
 
 Kontrak API selalu bisa dilihat di `/docs` (Swagger) atau diunduh dari `/openapi.json` untuk
 generator klien.
@@ -227,8 +230,8 @@ python -m app.telegram.link admin 123456789
 
 (atau lewat `PATCH /users/{id}` dengan field `telegram_chat_id`).
 
-Saat deploy di Render, webhook didaftarkan otomatis (memakai `RENDER_EXTERNAL_URL`). Di hosting
-lain, isi `SOFEL_PUBLIC_URL` atau jalankan `python -m app.telegram.set_webhook https://domain/api/v1/telegram/webhook`.
+Saat deploy di Vercel atau Render, webhook didaftarkan otomatis (memakai
+`VERCEL_PROJECT_PRODUCTION_URL` / `RENDER_EXTERNAL_URL`). Di hosting lain, isi `SOFEL_PUBLIC_URL` atau jalankan `python -m app.telegram.set_webhook https://domain/api/v1/telegram/webhook`.
 Jangan menjalankan mode polling di laptop bila bot yang sama sudah di-deploy.
 
 Semua aksi bisa lewat **chat biasa** (dipahami Gemini; bila Gemini gagal, parser aturan
