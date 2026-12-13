@@ -1,7 +1,8 @@
 # Panduan deploy demo SOFEL: Render + Neon (gratis)
 
-Hasil akhir: API online di `https://sofel-api-xxxx.onrender.com` (Swagger di `/docs`), database
-PostgreSQL di Neon, dan bot Telegram yang menyala lewat webhook tanpa laptop menyala.
+Hasil akhir: web SOFEL online di `https://sofel-web.onrender.com`, API di
+`https://sofel-api.onrender.com` (Swagger di `/docs`), database PostgreSQL di Neon, dan bot
+Telegram yang menyala lewat webhook tanpa laptop menyala.
 Perkiraan waktu: 20–30 menit. Semua akun gratis, tanpa kartu kredit.
 
 > Jangan pernah menempel password, token, atau API key di chat atau di file yang di-commit.
@@ -22,7 +23,8 @@ Perkiraan waktu: 20–30 menit. Semua akun gratis, tanpa kartu kredit.
 1. Buka <https://render.com>, **Get Started**, masuk dengan akun GitHub `BujurAseupan`.
    Izinkan Render membaca repo `Shop-3-F-Ledger--SOFEL-`.
 2. Di dashboard: **New → Blueprint**. Pilih repo `Shop-3-F-Ledger--SOFEL-`, branch `main`.
-   Render membaca file `render.yaml` dan menampilkan service `sofel-api`.
+   Render membaca file `render.yaml` dan menampilkan dua service: `sofel-api` (backend) dan
+   `sofel-web` (frontend).
 3. Render meminta nilai untuk variabel bertanda kosong. Isi:
 
    | Variabel | Isi |
@@ -36,6 +38,13 @@ Perkiraan waktu: 20–30 menit. Semua akun gratis, tanpa kartu kredit.
 4. Klik **Apply**. Build pertama sekitar 3–5 menit. Pantau di tab **Logs**; tunggu sampai muncul
    `Application startup complete` dan `Webhook Telegram terdaftar ke https://...`.
 5. Buka `https://<nama-service>.onrender.com/docs`. Klik **Authorize**, login `admin` + password tadi.
+6. Cek URL asli `sofel-api` di bagian atas halaman service. Bila **bukan**
+   `https://sofel-api.onrender.com` (misal ada tambahan huruf karena nama sudah dipakai), buka
+   service `sofel-web` → **Redirects/Rewrites**, ubah tujuan aturan `/api/*` menjadi
+   `https://<url-api-anda>/api/*`, simpan. Tidak perlu deploy ulang.
+7. Buka `https://sofel-web.onrender.com` (atau URL `sofel-web` yang tertera), login sebagai admin.
+   Foto menu dan logo **memang tidak tampil** di server karena tidak disimpan di GitHub (rahasia
+   bisnis); yang muncul ikon pengganti. Untuk demo dengan foto, pakai laptop.
 
 ## Langkah 3 — Hentikan bot di laptop
 
@@ -43,14 +52,25 @@ Bot di laptop (mode polling) dan bot di Render memakai token yang sama dan salin
 Setelah Render jalan, **tutup jendela `python -m app.telegram.polling`** di laptop. Kalau
 sempat terjalankan lagi, cukup klik **Manual Deploy → Restart** di Render agar webhook terdaftar ulang.
 
-## Langkah 4 — Hubungkan akun Telegram di server demo
+## Langkah 4 — Isi data awal di server demo
 
-Database Neon masih kosong selain data seed, jadi Chat ID perlu dihubungkan lagi:
+Database Neon masih kosong selain data seed (menu default, akun admin, setting):
 
-1. Kirim `/start` ke bot; bot membalas Chat ID.
-2. Di Swagger demo: `GET /api/v1/users` (lihat id admin), lalu `PATCH /api/v1/users/{id}` dengan body
-   `{"telegram_chat_id": "<chat id>"}`.
-3. Kirim `/bantuan` ke bot. Kalau dibalas daftar perintah, bot demo sudah jalan.
+1. **Telegram admin:** kirim `/start` ke bot; bot membalas Chat ID. Di Swagger demo:
+   `GET /api/v1/users` (lihat id admin), lalu `PATCH /api/v1/users/{id}` dengan body
+   `{"telegram_chat_id": "<chat id>"}`. Kirim `/bantuan`; bila dibalas, bot demo sudah jalan.
+2. **Akun karyawan:** buat lewat web (menu Pengguna). Karyawan kirim `/start` ke bot, lalu admin
+   menautkan dari HP admin dengan `/tautkan <username> <chat id>`.
+3. **Stok awal cup:** isi lewat web, menu Stok Cup.
+4. **HPP per menu (opsional):** dari laptop, arahkan sementara skrip ke Neon tanpa menyimpan
+   apa pun ke file. Ganti `<connection string Neon>` di bawah, jalankan di PowerShell yang sama:
+
+   ```powershell
+   cd backend
+   $env:SOFEL_DATABASE_URL="<connection string Neon>"
+   .venv\Scripts\python scripts\impor_hpp.py "..\..\Bahan Mitra\hpp_per_menu.csv" --simpan
+   Remove-Item Env:SOFEL_DATABASE_URL
+   ```
 
 ## Langkah 5 — Uji server demo
 
@@ -77,6 +97,7 @@ $env:SOFEL_TEST_ON_POSTGRES="1"; pytest; Remove-Item Env:SOFEL_TEST_ON_POSTGRES
   yang memanggil `/health` tiap 10 menit.
 - Neon free juga men-suspend database saat idle; bangun otomatis dalam hitungan detik.
 - Setiap `git push` ke `main` memicu deploy ulang otomatis; migrasi berjalan sendiri saat start.
-- Untuk frontend: tambahkan domain frontend (mis. `https://sofel.vercel.app`) ke variabel
-  `SOFEL_CORS_ORIGINS` di Render, dipisah koma.
+- Frontend `sofel-web` meneruskan `/api/*` ke backend, jadi `SOFEL_CORS_ORIGINS` tidak perlu diubah.
+  Saat backend sedang tidur, halaman login bisa butuh ±1 menit sebelum berhasil masuk.
+- `python -m app.reset` sengaja menolak jalan di server demo (`SOFEL_ENV=demo`).
 - Produksi nanti: kode sama, cukup ganti variabel (`SOFEL_ENV=prod`, database dan token produksi).

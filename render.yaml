@@ -31,3 +31,27 @@ services:
         sync: false
       - key: SOFEL_CORS_ORIGINS
         value: http://localhost:5173,http://localhost:3000
+
+  # Frontend (React) sebagai static site gratis. Request /api/* diteruskan ke sofel-api,
+  # jadi browser hanya melihat satu domain (tanpa urusan CORS).
+  # Bila URL API Anda bukan https://sofel-api.onrender.com (nama sudah dipakai orang lain),
+  # ganti destination di bawah, atau di dashboard: sofel-web → Redirects/Rewrites.
+  - type: web
+    name: sofel-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_API_BASE_URL
+        value: /api/v1
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://sofel-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
