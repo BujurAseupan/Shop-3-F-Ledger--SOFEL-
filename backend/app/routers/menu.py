@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app import audit
 from app.deps import DB, AdminUser, CurrentUser
+from app.enums import Role
 from app.models import CupType, MenuCategory, MenuItem
 from app.schemas import CategoryIn, CategoryOut, MenuItemIn, MenuItemOut, MenuItemUpdate
 from app.services.common import get_or_404
@@ -36,14 +37,19 @@ def create_category(db: DB, admin: AdminUser, body: CategoryIn):
 
 
 @router.get("/items", response_model=list[MenuItemOut], summary="Daftar menu")
-def list_items(db: DB, _: CurrentUser, aktif: bool | None = None, category_id: int | None = None):
-    """`aktif=true` untuk form input penjualan (hanya menu yang masih dijual)."""
+def list_items(db: DB, user: CurrentUser, aktif: bool | None = None, category_id: int | None = None):
+    """`aktif=true` untuk form input penjualan (hanya menu yang masih dijual).
+    Kolom `hpp` hanya diisi untuk admin."""
     q = select(MenuItem).order_by(MenuItem.category_id, MenuItem.id)
     if aktif is not None:
         q = q.where(MenuItem.aktif == aktif)
     if category_id is not None:
         q = q.where(MenuItem.category_id == category_id)
-    return db.scalars(q).all()
+    items = [MenuItemOut.model_validate(i) for i in db.scalars(q)]
+    if user.role != Role.admin:
+        for i in items:
+            i.hpp = None
+    return items
 
 
 def _check_refs(db, category_id, cup_type_id):
@@ -65,7 +71,7 @@ def create_item(db: DB, admin: AdminUser, body: MenuItemIn):
     return item
 
 
-@router.patch("/items/{item_id}", response_model=MenuItemOut, summary="Ubah menu: harga, nama, aktif (admin)")
+@router.patch("/items/{item_id}", response_model=MenuItemOut, summary="Ubah menu: harga, HPP, nama, aktif (admin)")
 def update_item(db: DB, admin: AdminUser, item_id: int, body: MenuItemUpdate):
     """Ubah harga aman: penjualan lama menyimpan harga saat itu. Menu tidak dihapus,
     cukup `aktif=false`."""

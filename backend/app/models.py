@@ -101,6 +101,8 @@ class MenuItem(Base):
     cup_type_id: Mapped[int | None] = mapped_column(ForeignKey("cup_types.id"))
     nama: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     harga: Mapped[int] = mapped_column(Money, nullable=False)
+    # HPP per cup dari data resep; NULL = pakai setting hpp_persen × harga
+    hpp: Mapped[int | None] = mapped_column(Money)
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     category: Mapped[MenuCategory] = relationship()

@@ -13,8 +13,10 @@ from app.timeutil import today_local
 router = APIRouter(tags=["Penjualan & nontunai"])
 
 
-def hitung_hpp_satuan(harga: int, hpp_persen: int) -> int:
-    """HPP pukul rata, dibulatkan ke rupiah terdekat."""
+def hitung_hpp_satuan(harga: int, hpp_persen: int, hpp_menu: int | None = None) -> int:
+    """HPP per cup: nilai HPP menu bila diisi, selain itu hpp_persen × harga (dibulatkan)."""
+    if hpp_menu is not None:
+        return hpp_menu
     return round(harga * hpp_persen / 100)
 
 
@@ -23,7 +25,7 @@ def hitung_hpp_satuan(harga: int, hpp_persen: int) -> int:
 def add_sales(db: DB, user: CurrentUser, shift_id: int, body: SalesTallyIn):
     """Contoh body: `{"items": [{"menu_item_id": 2, "qty": 5}, {"menu_item_id": 44, "qty": 12}]}`.
 
-    Harga dan HPP diambil dari menu & setting saat ini lalu disimpan sebagai snapshot.
+    Harga dan HPP (HPP menu bila diisi, selain itu hpp_persen) diambil saat ini lalu disimpan sebagai snapshot.
     Stok cup otomatis berkurang (mutasi 'terjual'). Input berulang untuk menu yang sama
     di shift yang sama akan menambah, bukan menimpa.
     """
@@ -36,7 +38,7 @@ def add_sales(db: DB, user: CurrentUser, shift_id: int, body: SalesTallyIn):
             raise HTTPException(status.HTTP_404_NOT_FOUND, f"Menu id {line.menu_item_id} tidak ditemukan")
         if not item.aktif:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Menu '{item.nama}' sedang nonaktif")
-        hpp = hitung_hpp_satuan(item.harga, hpp_persen)
+        hpp = hitung_hpp_satuan(item.harga, hpp_persen, item.hpp)
         sale = Sale(shift_id=shift.id, menu_item_id=item.id, qty=line.qty, harga_satuan=item.harga,
                     hpp_satuan=hpp, subtotal=item.harga * line.qty, created_by=user.id)
         db.add(sale)
