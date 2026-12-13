@@ -60,6 +60,12 @@ const createUserSchema = z.object({
 
 const editUserSchema = z.object({
   nama: z.string().trim().min(1, "Nama wajib diisi").max(100, "Maksimal 100 karakter"),
+  username: z
+    .string()
+    .trim()
+    .min(3, "Username minimal 3 karakter")
+    .max(50, "Maksimal 50 karakter")
+    .regex(/^[a-zA-Z0-9_.]+$/, "Hanya huruf, angka, titik (.), dan underscore (_)"),
   role: z.enum(["admin", "karyawan"]),
   password: z
     .string()
@@ -74,7 +80,7 @@ type CreateUserValues = z.infer<typeof createUserSchema>;
 type EditUserValues = z.infer<typeof editUserSchema>;
 
 export function AdminUsersPage() {
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, refreshUser } = useAuth();
   const queryClient = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserOut | null>(null);
@@ -100,6 +106,7 @@ export function AdminUsersPage() {
     resolver: zodResolver(editUserSchema),
     defaultValues: {
       nama: "",
+      username: "",
       role: "karyawan",
       password: "",
       aktif: true,
@@ -111,6 +118,7 @@ export function AdminUsersPage() {
     if (editingUser) {
       editForm.reset({
         nama: editingUser.nama,
+        username: editingUser.username,
         role: editingUser.role,
         password: "",
         aktif: editingUser.aktif,
@@ -140,13 +148,15 @@ export function AdminUsersPage() {
     mutationFn: ({ id, values, isSelf }: { id: number; values: EditUserValues; isSelf: boolean }) =>
       updateUserApi(id, {
         nama: values.nama,
+        username: values.username,
         ...(isSelf ? {} : { role: values.role, aktif: values.aktif }),
         ...(values.password ? { password: values.password } : {}),
         telegram_chat_id: values.telegram_chat_id,
       }),
     onSuccess: (updated) => {
-      toast.success(`Akun "${updated.nama}" berhasil diperbarui`);
+      toast.success(`Akun "${updated.nama}" (@${updated.username}) berhasil diperbarui`);
       setEditingUser(null);
+      if (currentUser && updated.id === currentUser.id) void refreshUser();
       void queryClient.invalidateQueries({ queryKey: ["users"] });
     },
   });
@@ -493,6 +503,22 @@ export function AdminUsersPage() {
               {editForm.formState.errors.nama ? (
                 <p className="text-xs font-medium text-[#DC2626]" role="alert">
                   {editForm.formState.errors.nama.message}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="eu-username">Username (untuk login)</Label>
+              <Input
+                id="eu-username"
+                autoComplete="off"
+                spellCheck={false}
+                disabled={updateMutation.isPending}
+                {...editForm.register("username")}
+              />
+              {editForm.formState.errors.username ? (
+                <p className="text-xs font-medium text-[#DC2626]" role="alert">
+                  {editForm.formState.errors.username.message}
                 </p>
               ) : null}
             </div>

@@ -131,6 +131,7 @@ export interface UserCreate {
 
 export interface UserUpdate {
   nama?: string;
+  username?: string;
   password?: string;
   role?: Role;
   telegram_chat_id?: string | null;

@@ -52,7 +52,7 @@ def create_user(db: DB, admin: AdminUser, body: UserCreate):
 
 
 @router.patch("/{user_id}", response_model=UserOut,
-              summary="Ubah user (nama, role, aktif, password, telegram_chat_id)")
+              summary="Ubah user (nama, username, role, aktif, password, telegram_chat_id)")
 def update_user(db: DB, admin: AdminUser, user_id: int, body: UserUpdate):
     user = _get_user(db, user_id)
     if user.id == admin.id and (body.aktif is False or (body.role and body.role != user.role)):
@@ -61,13 +61,15 @@ def update_user(db: DB, admin: AdminUser, user_id: int, body: UserUpdate):
     data = body.model_dump(exclude_unset=True)
     if "password" in data:
         user.password_hash = hash_password(data.pop("password"))
+    if data.get("username") is None:
+        data.pop("username", None)
     for k, v in data.items():
         setattr(user, k, v if v != "" else None)
     try:
         db.flush()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "telegram_chat_id sudah dipakai")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Username atau telegram_chat_id sudah dipakai")
     baru = audit.snapshot(user)
     if "password" in body.model_fields_set:
         baru["password_diganti"] = True

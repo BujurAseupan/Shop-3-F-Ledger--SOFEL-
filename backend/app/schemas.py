@@ -58,6 +58,7 @@ class UserCreate(BaseModel):
 
 class UserUpdate(BaseModel):
     nama: str | None = Field(default=None, min_length=1, max_length=100)
+    username: str | None = Field(default=None, min_length=3, max_length=50, pattern=r"^[a-zA-Z0-9_.]+$")
     password: str | None = Field(default=None, min_length=8, max_length=128)
     role: Role | None = None
     telegram_chat_id: str | None = None
