@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { BrandLogo } from "@/components/shared/BrandLogo";
 
 const loginSchema = z.object({
   username: z.string().trim().min(1, "Username wajib diisi"),
@@ -66,12 +67,7 @@ export function LoginPage() {
       <div className="w-full max-w-md space-y-6">
         {/* Brand Header */}
         <div className="flex flex-col items-center text-center space-y-3">
-          <div
-            className="flex size-14 items-center justify-center rounded-2xl bg-[#1B4332] text-white font-extrabold text-xl shadow-sm"
-            translate="no"
-          >
-            3F
-          </div>
+          <BrandLogo size={56} className="shadow-sm" />
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight text-[#1B4332]" translate="no">
               SOFEL

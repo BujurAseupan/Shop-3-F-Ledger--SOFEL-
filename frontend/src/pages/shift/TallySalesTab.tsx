@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { MenuPhoto } from "@/components/shared/MenuPhoto";
 import {
   Ban,
   Coffee,
@@ -272,6 +273,7 @@ export function TallySalesTab({ shift }: TallySalesTabProps) {
                               : "border-[#E4EAE6] bg-white"
                           )}
                         >
+                          <MenuPhoto nama={item.nama} size={44} />
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-semibold text-[#0F172A] truncate">
                               {item.nama}

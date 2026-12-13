@@ -1,13 +1,12 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { BrandLogo } from "@/components/shared/BrandLogo";
 
 function FullPageLoader() {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-[#F8FAF9]">
-      <div className="flex size-12 items-center justify-center rounded-xl bg-[#1B4332] text-white font-bold text-base shadow-sm">
-        3F
-      </div>
+      <BrandLogo size={48} className="shadow-sm" />
       <div className="flex items-center gap-2 text-sm text-[#64748B]">
         <Loader2 className="size-4 animate-spin text-[#1B4332]" aria-hidden="true" />
         <span>Memuat sesi…</span>
