@@ -16,14 +16,14 @@ from sqlalchemy.orm import Session
 
 from app import audit
 from app.config import get_settings
-from app.enums import AuditSumber, Lini, Lokasi, Role, ShiftStatus, SumberDana
-from app.models import MenuItem, Shift, TelegramPending, User
+from app.enums import AuditSumber, Lini, Lokasi, RecordStatus, Role, ShiftStatus, SumberDana
+from app.models import ExpeditionDeposit, Expense, MenuItem, NoncashPayment, Sale, Shift, TelegramPending, User
 from app.routers import cups as cups_router
 from app.routers import expenses as expenses_router
 from app.routers import jne as jne_router
 from app.routers import sales as sales_router
 from app.routers import shifts as shifts_router
-from app.schemas import MAX_RUPIAH, DepositIn, ExpenseIn, NoncashIn, SaleLine, SalesTallyIn, ShiftClose, ShiftOpen
+from app.schemas import MAX_RUPIAH, VoidRequest, DepositIn, ExpenseIn, NoncashIn, SaleLine, SalesTallyIn, ShiftClose, ShiftOpen
 from app.services.reports import laporan_periode
 from app.services.settings_service import within_access_hours
 from app.telegram import parser
@@ -35,20 +35,26 @@ log = logging.getLogger(__name__)
 
 PENDING_TTL = timedelta(minutes=15)
 
-BANTUAN = """<b>Perintah SOFEL</b>
-/buka 100rb — buka shift (modal laci awal)
-/jual matcha og 5, sie teh l 12 — tally penjualan
-/nontunai qris 30rb — uang QRIS/GoFood/GrabFood
+BANTUAN = """<b>Perintah SOFEL</b> (laci dipakai bersama semua karyawan hari ini)
+/buka 100rb — buka laci hari ini (modal awal)
+/jual matcha og 5, sie teh l 12 — penjualan tunai
+/jual matcha og 2 qris — penjualan nontunai (qris / gofood / grabfood)
+/nontunai qris 30rb — penyesuaian uang nontunai tanpa menu
 /belanja es batu 15rb — belanja dari laci
 /jne 50rb — uang JNE tunai masuk laci (/jne qris 50rb untuk QRIS)
-/tutup 30rb 200rb — tutup shift: uang sisa di laci, lalu setoran
-/ringkas — angka shift berjalan
+/void matcha og — batalkan input penjualan terakhir Anda untuk menu itu
+/tutup 30rb 200rb — tutup laci: uang sisa di laci, lalu setoran
+/ringkas — angka laci berjalan
 /stok — stok cup
 /laporan — laporan hari ini (admin)
 /tautkan budi 123456789 — hubungkan akun karyawan ke Chat ID Telegram (admin)
 
-Bisa juga chat biasa, misal: <i>tadi laku matcha og 5 sama es teh 12, beli es batu 15rb</i>.
+Semua bisa lewat chat biasa, misal: <i>buka laci modal 100rb</i>, <i>laku matcha og 5 sama es teh 12 qris</i>,
+<i>beli es batu 15rb</i>, <i>batalin matcha og tadi</i>, <i>tutup laci, sisa 200rb setor 300rb</i>.
 Semua input dikonfirmasi dulu sebelum disimpan."""
+
+
+LABEL_BAYAR = {"tunai": "Tunai", "qris": "QRIS", "gofood": "GoFood", "grabfood": "GrabFood"}
 
 
 def rp(n: int | None) -> str:
@@ -148,6 +154,7 @@ class Bot:
                 "/laporan": lambda: self._cmd_laporan(chat_id, user),
                 "/batal": lambda: self._cancel_all(chat_id),
                 "/tautkan": lambda: self._cmd_tautkan(chat_id, user, arg),
+                "/void": lambda: self._cmd_void(chat_id, user, arg),
             }.get(cmd)
             if handler:
                 handler()
@@ -174,6 +181,39 @@ class Bot:
         if not items:
             raise BotError("Menu tidak dikenali: " + ", ".join(unknown))
         self._propose(chat_id, user, [{"type": "jual", "items": items}], unknown)
+
+    def _cmd_void(self, chat_id, user, arg):
+        if not arg:
+            raise BotError("Format: /void matcha og  (atau /void qris, /void belanja, /void jne)")
+        niat = parser.parse_intents("void " + arg, self._matcher())
+        self._propose(chat_id, user, [self._resolve_void(user, v) for v in niat.get("void") or []])
+
+    def _resolve_void(self, user: User, v: dict) -> dict:
+        """Cari baris aktif terakhir milik user ini (admin: siapa pun) di laci yang buka."""
+        shift = self._require_shift(user)
+        jenis = v.get("jenis") or "jual"
+        model, label = {"jual": (Sale, "penjualan"), "nontunai": (NoncashPayment, "nontunai"),
+                        "belanja": (Expense, "belanja"), "jne": (ExpeditionDeposit, "uang JNE")}[jenis]
+        q = select(model).where(model.shift_id == shift.id, model.status == RecordStatus.aktif)
+        if user.role != Role.admin:
+            q = q.where(model.created_by == user.id)
+        nama_menu = None
+        if jenis == "jual" and v.get("menu"):
+            mm = self._matcher().match(str(v["menu"]))
+            if mm is None:
+                raise BotError(f"Menu '{v['menu']}' tidak dikenali.")
+            q = q.where(Sale.menu_item_id == mm.id)
+            nama_menu = mm.nama
+        row = self.db.scalar(q.order_by(model.id.desc()))
+        if row is None:
+            raise BotError(f"Tidak ada input {label}{' ' + nama_menu if nama_menu else ''} milik Anda di laci ini.")
+        if jenis == "jual":
+            nama = nama_menu or self.db.get(MenuItem, row.menu_item_id).nama
+            ket = f"{nama} × {row.qty} ({row.metode_bayar.value}) {rp(row.subtotal)}"
+        else:
+            ket = f"{rp(row.nominal)}"
+        return {"type": "void", "jenis": jenis, "id": row.id, "ket": f"{label} {ket}",
+                "alasan": (v.get("alasan") or "dibatalkan lewat Telegram")[:200]}
 
     def _cmd_nontunai(self, chat_id, user, arg):
         self._require_shift(user)
@@ -273,19 +313,36 @@ class Bot:
         if data is None:
             data = parser.parse_free_text(text, matcher)
             sumber = "parser cadangan"
-        actions, unknown = self._actions_from_parsed(data, matcher)
+        info = data.get("info")
+        if info in ("ringkas", "stok", "laporan", "bantuan") and not any(
+                data.get(k) for k in ("jual", "belanja", "nontunai", "jne", "buka", "tutup", "void")):
+            {"ringkas": lambda: self._cmd_ringkas(chat_id, user), "stok": lambda: self._cmd_stok(chat_id),
+             "laporan": lambda: self._cmd_laporan(chat_id, user),
+             "bantuan": lambda: self.client.send_message(chat_id, BANTUAN)}[info]()
+            return
+        actions, unknown = self._actions_from_parsed(data, matcher, user)
         if not actions:
             raise BotError("Maaf, saya tidak menangkap transaksi di pesan itu. Ketik /bantuan untuk contoh.")
-        needs_shift = any(a["type"] != "jne" or a["metode"] == "cash" for a in actions)
-        if needs_shift:
+        membuka = any(a["type"] == "buka" for a in actions)
+        needs_shift = any(a["type"] not in ("jne", "buka") or a.get("metode") == "cash" for a in actions)
+        if needs_shift and not membuka:
             self._require_shift(user)
         log.info("chat bebas diproses oleh %s", sumber)
         self._propose(chat_id, user, actions, unknown)
 
-    def _actions_from_parsed(self, data: dict, matcher: parser.MenuMatcher) -> tuple[list[dict], list[str]]:
+    def _actions_from_parsed(self, data: dict, matcher: parser.MenuMatcher,
+                             user: User | None = None) -> tuple[list[dict], list[str]]:
         actions: list[dict] = []
         unknown = [str(u) for u in data.get("tidak_dipahami") or []]
-        items: dict[int, dict] = {}
+        buka = data.get("buka") or None
+        if buka:
+            lokasi = buka.get("lokasi") if buka.get("lokasi") in ("toko", "cfd") else "toko"
+            if shifts_router.find_open_shift(self.db, Lokasi(lokasi)):
+                raise BotError(f"Laci {lokasi} sudah dibuka hari ini. Langsung catat penjualan saja.")
+            actions.append({"type": "buka", "modal": int(buka.get("modal") or 0), "lokasi": lokasi})
+        for v in data.get("void") or []:
+            actions.append(self._resolve_void(user, v))
+        items: dict[tuple, dict] = {}
         for j in data.get("jual") or []:
             mid = j.get("menu_item_id")
             nama = j.get("nama")
@@ -298,7 +355,10 @@ class Bot:
             qty = int(j.get("qty") or 0)
             if qty <= 0:
                 continue
-            it = items.setdefault(mid, {"menu_item_id": mid, "nama": nama, "qty": 0})
+            metode = j.get("metode") or j.get("bayar") or "tunai"
+            if metode not in ("tunai", "qris", "gofood", "grabfood"):
+                metode = "tunai"
+            it = items.setdefault((mid, metode), {"menu_item_id": mid, "nama": nama, "qty": 0, "metode": metode})
             it["qty"] += qty
         if items:
             actions.append({"type": "jual", "items": list(items.values())})
@@ -312,6 +372,13 @@ class Bot:
         for d in data.get("jne") or []:
             if int(d.get("nominal") or 0) > 0:
                 actions.append({"type": "jne", "metode": d.get("metode", "cash"), "nominal": int(d["nominal"])})
+        tutup = data.get("tutup") or None
+        if tutup:
+            sisa, setor = tutup.get("uang_sisa_laci"), tutup.get("setoran")
+            if sisa is None or setor is None:
+                raise BotError("Untuk menutup laci sebutkan dua angka dengan jelas, misal: "
+                               "<i>tutup laci, sisa di laci 200rb, setor 300rb</i>.")
+            actions.append({"type": "tutup", "uang_fisik": int(sisa), "setoran": int(setor)})
         return actions, unknown
 
     # ---------- konfirmasi ----------
@@ -319,9 +386,12 @@ class Bot:
     def describe(a: dict) -> str:
         t = a["type"]
         if t == "buka":
-            return f"Buka shift {a['lokasi']} dengan modal laci {rp(a['modal'])}"
+            return f"Buka laci {a['lokasi']} hari ini dengan modal {rp(a['modal'])}"
         if t == "jual":
-            return "Penjualan:\n" + "\n".join(f"  • {i['nama']} × {i['qty']}" for i in a["items"])
+            return "Penjualan:\n" + "\n".join(
+                f"  • {i['nama']} × {i['qty']} — {LABEL_BAYAR.get(i.get('metode') or 'tunai')}" for i in a["items"])
+        if t == "void":
+            return f"Batalkan (void) {a['ket']}"
         if t == "belanja":
             ket = f" ({a['keterangan']})" if a.get("keterangan") else ""
             return f"Belanja dari laci: {a['kategori'].replace('_', ' ')}{ket} {rp(a['nominal'])}"
@@ -330,7 +400,7 @@ class Bot:
         if t == "jne":
             return f"Uang JNE ({a['metode']}): {rp(a['nominal'])}"
         if t == "tutup":
-            return (f"Tutup shift\n  • Uang sisa di laci: {rp(a['uang_fisik'])}\n"
+            return (f"Tutup laci\n  • Uang sisa di laci: {rp(a['uang_fisik'])}\n"
                     f"  • Setoran ke pemilik: {rp(a['setoran'])}")
         return t
 
@@ -408,9 +478,15 @@ class Bot:
             if shift is None:
                 return f"⚠️ {self.describe(a).splitlines()[0]}: gagal, belum ada laci buka"
             if t == "jual":
-                body = SalesTallyIn(items=[SaleLine(menu_item_id=i["menu_item_id"], qty=i["qty"]) for i in a["items"]])
+                body = SalesTallyIn(items=[SaleLine(menu_item_id=i["menu_item_id"], qty=i["qty"],
+                                                    metode_bayar=i.get("metode") or "tunai") for i in a["items"]])
                 rows = sales_router.add_sales(db, user, shift.id, body)
                 return f"✅ {sum(r.qty for r in rows)} cup dicatat, total {rp(sum(r.subtotal for r in rows))}"
+            if t == "void":
+                fn = {"jual": sales_router.void_sale, "nontunai": sales_router.void_noncash,
+                      "belanja": expenses_router.void_expense, "jne": jne_router.void_deposit}[a["jenis"]]
+                fn(db, user, a["id"], VoidRequest(alasan=a["alasan"]))
+                return f"✅ {a['ket']} di-void"
             if t == "nontunai":
                 p = sales_router.add_noncash(db, user, shift.id, NoncashIn(metode=a["metode"], nominal=a["nominal"]))
                 return f"✅ Nontunai {p.metode.value.upper()} {rp(p.nominal)} dicatat"

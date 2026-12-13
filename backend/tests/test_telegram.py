@@ -77,7 +77,7 @@ def test_alur_shift_lengkap_lewat_bot(tg):
     assert "Belum ada laci buka" in fake.last
 
     say("/buka 100rb")
-    assert "modal laci Rp100.000" in fake.last
+    assert "modal Rp100.000" in fake.last
     press()
     assert "Laci #" in fake.edits[-1]
 
@@ -226,3 +226,64 @@ def test_bot_menolak_nominal_tidak_wajar(db, jam):
     bot.handle_update({"message": {"chat": {"id": 555}, "text": "/buka 5000jt"}})
     assert "di luar batas" in fake.last
     assert db.scalar(select(TelegramPending)) is None
+
+
+def test_chat_bebas_buka_jual_qris_void_tutup_tanpa_perintah(tg):
+    """Semua aksi utama lewat bahasa sehari-hari (parser cadangan, Gemini mati)."""
+    say, press, fake, db = tg["say"], tg["press"], tg["fake"], tg["db"]
+    say("pagi, buka laci ya modal 100rb")
+    assert "Buka laci toko" in fake.last
+    press()
+    shift = db.scalar(select(Shift).where(Shift.status == ShiftStatus.buka))
+    assert shift.modal_awal == 100_000
+
+    say("laku matcha og 2 qris sama americano 1")
+    assert "Matcha OG × 2 — QRIS" in fake.last and "Americano × 1 — Tunai" in fake.last
+    press()
+    sales = db.scalars(select(Sale).where(Sale.shift_id == shift.id)).all()
+    assert {s.metode_bayar.value for s in sales} == {"qris", "tunai"}
+
+    say("batalin americano tadi salah input")
+    assert "Batalkan (void) penjualan Americano" in fake.last
+    press()
+    americano = next(s for s in sales if s.metode_bayar.value == "tunai")
+    db.refresh(americano)
+    assert americano.status.value == "void"
+
+    say("ringkasan dong")
+    assert "Laci #" in fake.last and "Nontunai: Rp24.000" in fake.last
+
+    say("tutup laci 200rb")  # angka tidak jelas → minta ulang, tidak menebak
+    assert "sebutkan dua angka" in fake.last
+    say("tutup laci, sisa di laci 100rb setor 0")
+    assert "Uang sisa di laci: Rp100.000" in fake.last
+    press()
+    db.refresh(shift)
+    assert shift.status == ShiftStatus.tutup and shift.selisih == 0  # QRIS tidak masuk laci
+
+
+def test_perintah_jual_dengan_cara_bayar_dan_void(tg):
+    say, press, fake, db = tg["say"], tg["press"], tg["fake"], tg["db"]
+    say("/buka 0")
+    press()
+    say("/jual matcha og 1, sie teh l 2, bayar gofood")
+    assert fake.last.count("GoFood") == 2
+    press()
+    say("/void sie teh l")
+    assert "Sie Teh L × 2 (gofood)" in fake.last
+    press()
+    s = db.scalar(select(Sale).where(Sale.qty == 2))
+    assert s.status.value == "void"
+
+
+def test_gemini_buka_dan_bayar_dipakai(tg):
+    say, press, fake, db, state = tg["say"], tg["press"], tg["fake"], tg["db"], tg["state"]
+    state["gemini"] = {"jual": [], "belanja": [], "nontunai": [], "jne": [], "tidak_dipahami": [],
+                       "buka": {"modal": 50_000, "lokasi": "toko"}}
+    say("halo aku mulai jaga, uang di laci 50 ribu")
+    assert "modal Rp50.000" in fake.last
+    press()
+    state["gemini"] = {"jual": [{"menu": "Matcha OG", "qty": 3, "bayar": "grabfood"}], "belanja": [],
+                       "nontunai": [], "jne": [], "tidak_dipahami": []}
+    say("tiga matcha og dari grab")
+    assert "Matcha OG × 3 — GrabFood" in fake.last

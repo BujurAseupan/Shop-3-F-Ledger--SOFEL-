@@ -17,7 +17,9 @@ SCHEMA = {
     "type": "OBJECT",
     "properties": {
         "jual": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
-            "menu": {"type": "STRING"}, "qty": {"type": "INTEGER"}}, "required": ["menu", "qty"]}},
+            "menu": {"type": "STRING"}, "qty": {"type": "INTEGER"},
+            "bayar": {"type": "STRING", "enum": ["tunai", "qris", "gofood", "grabfood"]}},
+            "required": ["menu", "qty"]}},
         "belanja": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
             "kategori": {"type": "STRING",
                          "enum": ["es_batu", "galon", "bahan_baku", "operasional", "tak_terduga"]},
@@ -29,6 +31,14 @@ SCHEMA = {
         "jne": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
             "metode": {"type": "STRING", "enum": ["cash", "qris"]},
             "nominal": {"type": "INTEGER"}}, "required": ["metode", "nominal"]}},
+        "buka": {"type": "OBJECT", "properties": {
+            "modal": {"type": "INTEGER"}, "lokasi": {"type": "STRING", "enum": ["toko", "cfd"]}}},
+        "tutup": {"type": "OBJECT", "properties": {
+            "uang_sisa_laci": {"type": "INTEGER"}, "setoran": {"type": "INTEGER"}}},
+        "void": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
+            "jenis": {"type": "STRING", "enum": ["jual", "nontunai", "belanja", "jne"]},
+            "menu": {"type": "STRING"}, "alasan": {"type": "STRING"}}, "required": ["jenis"]}},
+        "info": {"type": "STRING", "enum": ["ringkas", "stok", "laporan", "bantuan", "tidak"]},
         "tidak_dipahami": {"type": "ARRAY", "items": {"type": "STRING"}},
     },
     "required": ["jual", "belanja", "nontunai", "jne", "tidak_dipahami"],
@@ -36,10 +46,14 @@ SCHEMA = {
 
 PROMPT = """Kamu membantu kasir toko minuman "3 Fresh" (juga agen JNE) mencatat transaksi.
 Ubah pesan karyawan menjadi JSON sesuai skema. Aturan:
-- "jual": menu yang terjual. Field "menu" WAJIB persis salah satu nama dari DAFTAR MENU. "es teh"/"sie teh" kecil = Sie Teh R, besar = Sie Teh L.
+- "jual": menu yang terjual. Field "menu" WAJIB persis salah satu nama dari DAFTAR MENU. "es teh"/"sie teh" kecil = Sie Teh R, besar = Sie Teh L. Field "bayar" = cara bayar penjualan itu (qris/gofood/grabfood bila disebut untuk menu itu atau untuk semua, selain itu "tunai").
 - "belanja": pengeluaran yang dibayar dari laci (es batu, galon, bahan, dll). Nominal dalam rupiah penuh ("15rb" = 15000).
-- "nontunai": uang penjualan yang masuk lewat QRIS/GoFood/GrabFood.
+- "nontunai": HANYA untuk nominal uang nontunai yang disebut terpisah tanpa menu (mis. "qris masuk 30rb"). Penjualan menu yang dibayar QRIS cukup diberi "bayar" di "jual", jangan diulang di sini.
 - "jne": uang ekspedisi/paket JNE yang diterima ("cash" bila tunai).
+- "buka": isi HANYA bila karyawan ingin membuka laci/shift hari ini; "modal" = uang awal di laci (0 bila tidak disebut).
+- "tutup": isi HANYA bila karyawan ingin menutup laci/shift. "uang_sisa_laci" = uang fisik yang tertinggal di laci SETELAH setoran diambil; "setoran" = uang yang diserahkan ke pemilik. Bila salah satu tidak disebut jelas, kosongkan field itu (jangan menebak).
+- "void": isi bila karyawan ingin membatalkan/menghapus input yang salah. "menu" = nama menu dari DAFTAR MENU bila jenis jual; "alasan" = alasan singkat.
+- "info": "ringkas" bila minta ringkasan/rekap laci, "stok" bila tanya stok cup, "laporan" bila minta laporan, "bantuan" bila tanya cara pakai; selain itu "tidak".
 - Bagian yang tidak bisa dipetakan masukkan ke "tidak_dipahami". Jangan mengarang angka.
 
 DAFTAR MENU:
