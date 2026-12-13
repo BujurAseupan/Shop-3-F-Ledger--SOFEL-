@@ -73,6 +73,8 @@ def client(engine, db, jam):
             yield s
 
     app.dependency_overrides[get_db] = _get_db
+    from app.routers.auth import reset_login_throttle
+    reset_login_throttle()
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
