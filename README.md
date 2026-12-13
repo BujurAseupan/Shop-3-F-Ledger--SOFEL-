@@ -7,10 +7,25 @@ diubah diam-diam.
 
 Capstone Project Informatika UNSIL 2026.
 
-| Folder | Isi |
+| Folder / file | Isi |
 | --- | --- |
-| `backend/` | REST API (Python, FastAPI, SQLAlchemy, Alembic) |
+| `backend/` | REST API + bot Telegram (Python 3.13, FastAPI, SQLAlchemy, Alembic) |
+| `backend/tests/` | 45 test otomatis (pytest) |
+| `backend/scripts/e2e_test.py` | Uji end-to-end lewat HTTP (69 skenario) |
+| `docs/pengujian.md` | Hasil pengujian lengkap untuk laporan |
+| `docs/deploy-render-neon.md` | Panduan deploy demo gratis (Render + Neon) |
+| `render.yaml` | Blueprint Render |
 | `frontend/` | (menyusul) |
+
+**Fitur utama:** pencatatan shift dengan modal laci dan tutup shift otomatis (selisih laci),
+tally penjualan per menu dengan snapshot harga dan HPP 40%, pembayaran nontunai, pengeluaran
+per sumber dana (laci / kas utama), uang ekspedisi JNE dengan komisi 20% dan sisa kewajiban,
+stok cup otomatis, laporan harian/periode per lini usaha, audit log berantai hash, dan bot
+Telegram dengan pemahaman chat bebas (Gemini).
+
+**Arsitektur singkat:** satu backend FastAPI melayani web (REST, JSON) dan bot Telegram
+(webhook) dengan aturan bisnis yang sama. Data di PostgreSQL (SQLite untuk dev). Setiap
+perubahan data tercatat di `audit_logs`.
 
 ## Menjalankan backend (Windows / PowerShell)
 
@@ -34,8 +49,20 @@ Menjalankan test:
 
 ```powershell
 cd backend
-pytest
+pytest                               # 45 test unit & integrasi
+pytest --cov=app --cov-report=term   # dengan cakupan kode (±83%)
+python scripts/e2e_test.py --base http://localhost:8000   # uji end-to-end, server harus jalan
 ```
+
+Rincian hasil ada di [docs/pengujian.md](docs/pengujian.md).
+
+## Deploy demo (gratis)
+
+Render (API + bot via webhook) dan Neon (PostgreSQL). Ikuti
+[docs/deploy-render-neon.md](docs/deploy-render-neon.md). Ringkasnya: buat database di Neon,
+lalu di Render pilih **New → Blueprint** dengan repo ini; isi `SOFEL_DATABASE_URL`,
+`SOFEL_ADMIN_PASSWORD`, `SOFEL_TELEGRAM_BOT_TOKEN`, dan `SOFEL_GEMINI_API_KEY` di dashboard.
+Migrasi, seed, dan pendaftaran webhook Telegram berjalan otomatis saat server start.
 
 ### Memakai PostgreSQL
 
@@ -89,8 +116,9 @@ tersedia (key kosong, kuota habis, server sibuk), bot otomatis memakai parser be
 Aksi dari bot memakai fungsi API yang sama dengan web dan tercatat di audit log dengan
 `sumber = telegram`.
 
-Isi di `backend/.env`: `SOFEL_TELEGRAM_BOT_TOKEN` (dari @BotFather), `SOFEL_GEMINI_API_KEY`
-(dari AI Studio), dan `SOFEL_TELEGRAM_WEBHOOK_SECRET` (string acak).
+Isi di `backend/.env`: `SOFEL_TELEGRAM_BOT_TOKEN` (dari @BotFather) dan `SOFEL_GEMINI_API_KEY`
+(dari AI Studio). Secret webhook diturunkan otomatis dari `SOFEL_JWT_SECRET` bila
+`SOFEL_TELEGRAM_WEBHOOK_SECRET` kosong.
 
 Menjalankan di laptop (mode polling, tidak perlu URL publik):
 
@@ -107,11 +135,9 @@ python -m app.telegram.link admin 123456789
 
 (atau lewat `PATCH /users/{id}` dengan field `telegram_chat_id`).
 
-Saat deploy, daftarkan webhook sekali:
-
-```powershell
-python -m app.telegram.set_webhook https://domain-anda/api/v1/telegram/webhook
-```
+Saat deploy di Render, webhook didaftarkan otomatis (memakai `RENDER_EXTERNAL_URL`). Di hosting
+lain, isi `SOFEL_PUBLIC_URL` atau jalankan `python -m app.telegram.set_webhook https://domain/api/v1/telegram/webhook`.
+Jangan menjalankan mode polling di laptop bila bot yang sama sudah di-deploy.
 
 | Perintah | Contoh |
 | --- | --- |
@@ -136,6 +162,9 @@ python -m app.telegram.set_webhook https://domain-anda/api/v1/telegram/webhook
 ## Keamanan
 
 - Password di-hash bcrypt, autentikasi JWT, peran `admin` dan `karyawan`.
+- Login dikunci sementara (5 menit) setelah 5 kali gagal untuk username yang sama.
+- Webhook Telegram hanya menerima request dengan secret token yang benar; token bot dan API key
+  hanya disimpan di environment variable, tidak pernah di repo atau log.
 - Karyawan hanya bisa memakai sistem pada jam akses (`jam_akses_mulai`–`jam_akses_selesai`,
   bisa melewati tengah malam). Admin tidak dibatasi.
 - Karyawan hanya melihat dan mengisi shift miliknya. Selama shift buka, karyawan tidak diberi
