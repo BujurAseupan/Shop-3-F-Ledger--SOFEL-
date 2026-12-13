@@ -33,7 +33,8 @@ class Settings(BaseSettings):
     telegram_bot_token: str | None = None
     telegram_webhook_secret: str | None = None
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-flash-latest"
+    gemini_model: str = "gemini-flash-lite-latest"
+    gemini_fallback_model: str | None = "gemini-3.1-flash-lite"
 
     @field_validator("database_url")
     @classmethod
