@@ -60,7 +60,9 @@ const menuItemSchema = z.object({
   harga: z
     .number({ error: "Harga wajib diisi" })
     .int("Harga harus bilangan bulat")
-    .gt(0, "Harga harus lebih dari Rp0"),
+    .gt(0, "Harga harus lebih dari Rp0")
+    .max(100_000_000, "Maksimal Rp100.000.000"),
+  hpp: z.number().int().min(0).max(100_000_000).optional(),
   aktif: z.boolean(),
 });
 
@@ -121,6 +123,7 @@ export function AdminMenuPage() {
       cup_type_id: "none",
       nama: "",
       harga: undefined as unknown as number,
+      hpp: undefined,
       aktif: true,
     },
   });
@@ -133,6 +136,7 @@ export function AdminMenuPage() {
           cup_type_id: editingItem.cup_type_id ? String(editingItem.cup_type_id) : "none",
           nama: editingItem.nama,
           harga: editingItem.harga,
+          hpp: editingItem.hpp ?? undefined,
           aktif: editingItem.aktif,
         });
       } else {
@@ -141,6 +145,7 @@ export function AdminMenuPage() {
           cup_type_id: "none",
           nama: "",
           harga: undefined as unknown as number,
+          hpp: undefined,
           aktif: true,
         });
       }
@@ -164,6 +169,7 @@ export function AdminMenuPage() {
         cup_type_id: values.cup_type_id === "none" ? null : Number(values.cup_type_id),
         nama: values.nama,
         harga: values.harga,
+        hpp: values.hpp ?? null,
         aktif: values.aktif,
       };
       return editingItem
@@ -284,6 +290,7 @@ export function AdminMenuPage() {
                   <TableHead>Kategori</TableHead>
                   <TableHead>Jenis Cup</TableHead>
                   <TableHead className="text-right">Harga</TableHead>
+                  <TableHead className="text-right">HPP / cup</TableHead>
                   <TableHead>Status Aktif</TableHead>
                   <TableHead className="text-right">Aksi</TableHead>
                 </TableRow>
@@ -304,6 +311,16 @@ export function AdminMenuPage() {
                     </TableCell>
                     <TableCell className="text-right font-bold tabular-nums">
                       {formatRupiah(item.harga)}
+                    </TableCell>
+                    <TableCell className="text-right text-xs tabular-nums text-[#475569]">
+                      {item.hpp !== null && item.hpp !== undefined ? (
+                        <span>
+                          {formatRupiah(item.hpp)}{" "}
+                          <span className="text-[#94A3B8]">({Math.round((item.hpp * 100) / item.harga)}%)</span>
+                        </span>
+                      ) : (
+                        <span className="text-[#94A3B8]">pakai % pengaturan</span>
+                      )}
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
@@ -499,6 +516,26 @@ export function AdminMenuPage() {
                   {itemForm.formState.errors.harga.message}
                 </p>
               ) : null}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="item-hpp">HPP per Cup (Rp, opsional)</Label>
+              <Controller
+                control={itemForm.control}
+                name="hpp"
+                render={({ field }) => (
+                  <RupiahInput
+                    id="item-hpp"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    placeholder="Kosongkan untuk memakai HPP % di Pengaturan"
+                    disabled={saveItemMutation.isPending}
+                  />
+                )}
+              />
+              <p className="text-xs text-[#64748B]">
+                Isi dari data resep bila ada. Kosong = HPP dihitung dari persentase di Pengaturan.
+              </p>
             </div>
 
             <div className="flex items-center gap-2.5 rounded-lg border border-[#E4EAE6] bg-[#F8FAF9] px-3.5 py-2.5">

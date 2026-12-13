@@ -181,6 +181,7 @@ export interface MenuItemIn {
   cup_type_id?: number | null;
   nama: string;
   harga: number;
+  hpp?: number | null;
   aktif?: boolean;
 }
 
@@ -189,6 +190,8 @@ export interface MenuItemUpdate {
   cup_type_id?: number | null;
   nama?: string;
   harga?: number;
+  /** HPP per cup; null = pakai hpp_persen dari pengaturan */
+  hpp?: number | null;
   aktif?: boolean;
 }
 
@@ -198,7 +201,25 @@ export interface MenuItemOut {
   cup_type_id: number | null;
   nama: string;
   harga: number;
+  /** Hanya terisi untuk admin; null = pakai hpp_persen */
+  hpp: number | null;
   aktif: boolean;
+}
+
+/** Rekap input per karyawan pada sesi laci bersama */
+export interface AktivitasKaryawan {
+  user_id: number;
+  nama: string;
+  jumlah_input: number;
+  cup_terjual: number;
+  penjualan: number;
+  nontunai: number;
+  pengeluaran_laci: number;
+  jne_tunai: number;
+}
+
+export interface ShiftReopen {
+  alasan: string;
 }
 
 export interface CupMovementIn {
@@ -437,6 +458,9 @@ export interface ReportPeriode {
     per_kategori: Record<string, number>;
     per_lini: Record<string, number>;
     per_sumber_dana: Record<string, number>;
+    /** Bahan baku, es batu, galon: sudah terwakili HPP, tidak mengurangi laba lagi */
+    belanja_bahan: number;
+    biaya_operasional: number;
   };
   laba_per_lini: {
     fnb: {
@@ -462,6 +486,7 @@ export interface ReportPeriode {
   };
   per_hari: ReportPerHariRow[];
   shifts: ReportShiftRow[];
+  aktivitas_karyawan: AktivitasKaryawan[];
 }
 
 export interface ReportKasUtama {

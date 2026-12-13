@@ -72,9 +72,9 @@ export function OpenShiftCard() {
           <div className="mb-1 flex size-11 items-center justify-center rounded-xl bg-[#E8F5EE] text-[#1B4332]">
             <PlayCircle className="size-6" aria-hidden="true" />
           </div>
-          <CardTitle className="text-xl">Buka Shift Baru</CardTitle>
+          <CardTitle className="text-xl">Buka Laci Hari Ini</CardTitle>
           <CardDescription>
-            Anda belum memiliki shift aktif. Pilih lokasi dan masukkan modal awal uang kembalian di laci.
+            Laci belum dibuka. Karyawan yang datang pertama membuka laci: pilih lokasi dan isi modal awal uang kembalian. Karyawan berikutnya langsung mencatat ke laci yang sama.
           </CardDescription>
         </CardHeader>
 
@@ -199,13 +199,13 @@ export function OpenShiftCard() {
           <div className="flex items-start gap-2.5">
             <CheckCircle2 className="size-4 shrink-0 text-[#1B4332] mt-0.5" aria-hidden="true" />
             <p className="text-xs leading-relaxed">
-              <strong>3. Koreksi Void-Only:</strong> Salah input? Gunakan tombol <strong>Void</strong> dengan alasan selama shift masih buka.
+              <strong>3. Koreksi Void-Only:</strong> Salah input? Gunakan tombol <strong>Void</strong> dengan alasan selama laci masih buka. Setelah ditutup, minta admin membuka ulang.
             </p>
           </div>
           <div className="flex items-start gap-2.5">
             <CheckCircle2 className="size-4 shrink-0 text-[#1B4332] mt-0.5" aria-hidden="true" />
             <p className="text-xs leading-relaxed">
-              <strong>4. Tutup Shift (Blind Count):</strong> Hitung fisik uang akhir laci &amp; setoran tunai lalu konfirmasi tutup shift.
+              <strong>4. Tutup Laci:</strong> Di akhir hari, siapa pun yang bertugas menghitung uang fisik laci &amp; setoran tunai lalu menutup laci.
             </p>
           </div>
         </CardContent>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ActivityTable } from "@/components/shared/ActivityTable";
 import { useQuery } from "@tanstack/react-query";
 import {
   Area,
@@ -423,6 +424,9 @@ export function DashboardPage() {
                 </p>
                 <p className="mt-1 text-xs text-[#64748B] tabular-nums">
                   Laci {formatRupiah(report.pengeluaran.per_sumber_dana.laci ?? 0)} · Kas {formatRupiah(report.pengeluaran.per_sumber_dana.kas_utama ?? 0)}
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#64748B] tabular-nums">
+                  Belanja bahan {formatRupiah(report.pengeluaran.belanja_bahan ?? 0)} (sudah masuk HPP, tidak mengurangi laba lagi)
                 </p>
               </CardContent>
             </Card>
@@ -934,10 +938,10 @@ export function DashboardPage() {
       {report ? (
         <Card>
           <CardHeader>
-            <CardTitle>Ringkasan Shift Periode Terpilih</CardTitle>
+            <CardTitle>Ringkasan Laci Periode Terpilih</CardTitle>
             <CardDescription>
               {formatDate(report.mulai)}
-              {report.mulai !== report.selesai ? ` – ${formatDate(report.selesai)}` : ""} ({report.shifts.length} shift)
+              {report.mulai !== report.selesai ? ` – ${formatDate(report.selesai)}` : ""} ({report.shifts.length} sesi laci)
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -1008,6 +1012,21 @@ export function DashboardPage() {
                 </TableBody>
               </Table>
             )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {report ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Aktivitas per Karyawan</CardTitle>
+            <CardDescription>
+              Laci dipakai bersama, jadi selisih adalah tanggung jawab bersama. Tabel ini menunjukkan
+              siapa menginput apa pada periode terpilih (hanya transaksi aktif).
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActivityTable rows={report.aktivitas_karyawan ?? []} />
           </CardContent>
         </Card>
       ) : null}

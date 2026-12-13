@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { ShiftActivityCard } from "@/components/shared/ActivityTable";
 import { Ban, Clock, Eye } from "lucide-react";
 import {
   getShiftSummaryApi,
+  reopenShiftApi,
   listDepositsApi,
   listExpensesApi,
   listNoncashApi,
@@ -135,6 +137,19 @@ function ShiftDetailDrawer({
     },
   });
 
+  const [reopenAlasan, setReopenAlasan] = useState("");
+  const reopenMutation = useMutation({
+    mutationFn: () => reopenShiftApi(shiftId!, { alasan: reopenAlasan.trim() }),
+    onSuccess: () => {
+      toast.success("Laci dibuka ulang. Koreksi transaksi lalu tutup lagi dari menu Laci Hari Ini.");
+      setReopenAlasan("");
+      if (shiftId) void queryClient.invalidateQueries({ queryKey: ["shift", shiftId] });
+      void queryClient.invalidateQueries({ queryKey: ["shifts"] });
+      void queryClient.invalidateQueries({ queryKey: ["shift", "aktif"] });
+      onClose();
+    },
+  });
+
   const summary = summaryQuery.data;
 
   return (
@@ -145,14 +160,14 @@ function ShiftDetailDrawer({
             <>
               <SheetHeader>
                 <div className="flex flex-wrap items-center gap-2">
-                  <SheetTitle>Detail Shift #{shift.id}</SheetTitle>
+                  <SheetTitle>Detail Laci #{shift.id}</SheetTitle>
                   <Badge variant={isOpen ? "default" : "secondary"}>
                     {SHIFT_STATUS_LABELS[shift.status]}
                   </Badge>
                   <Badge variant="outline">{LOKASI_LABELS[shift.lokasi]}</Badge>
                 </div>
                 <SheetDescription>
-                  {userName} · {formatDate(shift.tanggal)} ({formatTime(shift.dibuka_at)}
+                  Dibuka oleh {userName} · {formatDate(shift.tanggal)} ({formatTime(shift.dibuka_at)}
                   {shift.ditutup_at ? ` – ${formatTime(shift.ditutup_at)}` : " – sekarang"})
                 </SheetDescription>
               </SheetHeader>
@@ -236,6 +251,33 @@ function ShiftDetailDrawer({
                       <strong>Alasan selisih:</strong> {shift.alasan_selisih}
                     </div>
                   ) : null}
+                </div>
+              ) : null}
+
+              <ShiftActivityCard shiftId={shift.id} />
+
+              {!isOpen ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 space-y-2">
+                  <p className="text-xs text-amber-950">
+                    <strong>Koreksi setelah tutup:</strong> buka ulang laci ini untuk void atau menambah transaksi
+                    yang salah input. Angka tutup dikosongkan dan alasan tercatat di audit log.
+                  </p>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      value={reopenAlasan}
+                      onChange={(e) => setReopenAlasan(e.target.value)}
+                      placeholder="Alasan buka ulang (min. 5 karakter)"
+                      aria-label="Alasan buka ulang laci"
+                      className="h-10 flex-1 rounded-lg border border-[#E4EAE6] bg-white px-3 text-sm"
+                    />
+                    <Button
+                      variant="outline"
+                      disabled={reopenAlasan.trim().length < 5 || reopenMutation.isPending}
+                      onClick={() => reopenMutation.mutate()}
+                    >
+                      Buka Ulang Laci
+                    </Button>
+                  </div>
                 </div>
               ) : null}
 

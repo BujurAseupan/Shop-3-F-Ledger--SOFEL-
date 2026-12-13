@@ -28,6 +28,7 @@ import { DrawerExpenseTab } from "@/pages/shift/DrawerExpenseTab";
 import { JneDepositTab } from "@/pages/shift/JneDepositTab";
 import { CupStockTab } from "@/pages/shift/CupStockTab";
 import { CloseShiftModal } from "@/pages/shift/CloseShiftModal";
+import { ShiftActivityCard } from "@/components/shared/ActivityTable";
 
 export function ShiftActivePage() {
   const { user } = useAuth();
@@ -63,8 +64,8 @@ export function ShiftActivePage() {
     return (
       <div className="space-y-6">
         <PageHeader
-          title="Shift Kasir"
-          description="Buka shift untuk mulai mencatat penjualan FnB, nontunai, belanja laci, dan JNE."
+          title="Laci Hari Ini"
+          description="Laci dipakai bersama semua karyawan. Buka laci sekali di awal hari, lalu semua karyawan mencatat ke laci yang sama."
         />
         <OpenShiftCard />
       </div>
@@ -74,8 +75,8 @@ export function ShiftActivePage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title={`Shift Aktif #${shift.id}`}
-        description="Catat seluruh transaksi shift ini sebelum melakukan tutup shift."
+        title={`Laci Hari Ini #${shift.id}`}
+        description="Dipakai bersama semua karyawan yang bertugas. Siapa pun boleh mencatat dan menutup laci di akhir hari."
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -95,7 +96,7 @@ export function ShiftActivePage() {
               onClick={() => setCloseModalOpen(true)}
             >
               <Lock className="size-4" aria-hidden="true" />
-              Tutup Shift
+              Tutup Laci
             </Button>
           </div>
         }
@@ -173,7 +174,7 @@ export function ShiftActivePage() {
                 </div>
               </div>
 
-              {/* BLIND COUNT: Hanya tampilkan laci_seharusnya jika backend mengembalikannya (khusus Admin) */}
+              {/* Angka laci seharusnya hanya ditampilkan ke admin selama laci buka */}
               {isAdmin && summary.laci_seharusnya !== null ? (
                 <div className="flex items-center justify-between rounded-xl border border-[#1B4332]/20 bg-[#E8F5EE] px-4 py-2.5 text-sm">
                   <span className="font-medium text-[#1B4332]">
@@ -188,6 +189,8 @@ export function ShiftActivePage() {
           ) : null}
         </CardContent>
       </Card>
+
+      <ShiftActivityCard shiftId={shift.id} />
 
       {/* 5 Work Tabs */}
       <Tabs defaultValue="tally" className="w-full">

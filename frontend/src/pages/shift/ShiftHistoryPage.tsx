@@ -86,8 +86,8 @@ export function ShiftHistoryPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Riwayat Shift Saya"
-        description="Daftar seluruh shift yang pernah Anda buka beserta status setoran dan selisih laci."
+        title="Riwayat Laci"
+        description="Daftar sesi laci harian (dipakai bersama) beserta setoran dan selisih laci."
       />
 
       <Card>
@@ -101,8 +101,8 @@ export function ShiftHistoryPage() {
           ) : shifts.length === 0 ? (
             <EmptyState
               icon={<History className="size-5" aria-hidden="true" />}
-              title="Belum ada riwayat shift"
-              description="Shift yang Anda buka akan tampil di halaman ini."
+              title="Belum ada riwayat laci"
+              description="Sesi laci yang sudah dibuka akan tampil di halaman ini."
             />
           ) : (
             <Table>

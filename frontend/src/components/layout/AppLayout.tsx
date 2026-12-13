@@ -35,6 +35,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ChangePasswordModal } from "@/components/shared/ChangePasswordModal";
+import { BrandLogo } from "@/components/shared/BrandLogo";
 
 interface NavItem {
   to: string;
@@ -81,23 +82,21 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
   {
     title: "Mode Kasir",
     items: [
-      { to: "/shift", label: "Shift Aktif Saya", icon: Store, end: true },
-      { to: "/shift/riwayat", label: "Riwayat Shift Saya", icon: History },
+      { to: "/shift", label: "Laci Hari Ini", icon: Store, end: true },
+      { to: "/shift/riwayat", label: "Riwayat Laci", icon: History },
     ],
   },
 ];
 
 const KARYAWAN_NAV_ITEMS: NavItem[] = [
-  { to: "/shift", label: "Shift Aktif", icon: Store, end: true },
-  { to: "/shift/riwayat", label: "Riwayat Shift", icon: History },
+  { to: "/shift", label: "Laci Hari Ini", icon: Store, end: true },
+  { to: "/shift/riwayat", label: "Riwayat Laci", icon: History },
 ];
 
 function BrandMark() {
   return (
     <div className="flex items-center gap-2.5" translate="no">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#1B4332] text-white font-bold text-sm shadow-xs">
-        3F
-      </div>
+      <BrandLogo size={36} className="shadow-xs" />
       <div className="min-w-0 leading-tight">
         <p className="text-sm font-extrabold tracking-tight text-[#1B4332] truncate">
           SOFEL

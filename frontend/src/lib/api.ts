@@ -30,7 +30,9 @@ import type {
   SalesTallyIn,
   SettingItem,
   SettingUpdate,
+  AktivitasKaryawan,
   ShiftAlasan,
+  ShiftReopen,
   ShiftClose,
   ShiftCloseResult,
   ShiftOpen,
@@ -243,6 +245,16 @@ export async function closeShiftApi(shiftId: number, payload: ShiftClose): Promi
 
 export async function setShiftAlasanApi(shiftId: number, payload: ShiftAlasan): Promise<ShiftOut> {
   const { data } = await apiClient.patch<ShiftOut>(`/shifts/${shiftId}/alasan`, payload);
+  return data;
+}
+
+export async function getShiftActivityApi(shiftId: number): Promise<AktivitasKaryawan[]> {
+  const { data } = await apiClient.get<AktivitasKaryawan[]>(`/shifts/${shiftId}/aktivitas`);
+  return data;
+}
+
+export async function reopenShiftApi(shiftId: number, payload: ShiftReopen): Promise<ShiftOut> {
+  const { data } = await apiClient.post<ShiftOut>(`/shifts/${shiftId}/buka-ulang`, payload);
   return data;
 }
 

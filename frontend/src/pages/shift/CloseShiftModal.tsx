@@ -160,15 +160,16 @@ export function CloseShiftModal({
               </DialogTitle>
               <DialogDescription>
                 Hitung fisik uang di laci terlebih dahulu. Pastikan seluruh tally penjualan,
-                nontunai, belanja laci, dan uang JNE sudah dicatat sebelum menutup shift.
+                nontunai, belanja laci, dan uang JNE dari semua karyawan sudah dicatat sebelum menutup laci.
               </DialogDescription>
             </DialogHeader>
 
             <Alert variant="default">
               <ShieldCheck className="size-5 shrink-0 text-[#1B4332]" aria-hidden="true" />
               <AlertDescription className="text-xs">
-                <strong>Blind Count:</strong> Masukkan hasil hitung uang fisik yang sebenarnya.
-                Angka laci seharusnya dan selisih akan muncul setelah shift ditutup.
+                <strong>Hitung dulu, baru lihat:</strong> angka laci seharusnya tidak ditampilkan ke
+                karyawan sebelum laci ditutup, jadi masukkan hasil hitung uang fisik yang sebenarnya.
+                Selisih adalah tanggung jawab bersama untuk laci hari ini.
               </AlertDescription>
             </Alert>
 
@@ -262,10 +263,10 @@ export function CloseShiftModal({
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-[#15803D]">
                 <CheckCircle2 className="size-5" aria-hidden="true" />
-                Shift #{closeResult.shift.id} Ditutup
+                Laci #{closeResult.shift.id} Ditutup
               </DialogTitle>
               <DialogDescription>
-                Berikut hasil perhitungan rekonsiliasi laci akhir shift Anda.
+                Berikut hasil perhitungan rekonsiliasi laci hari ini.
               </DialogDescription>
             </DialogHeader>
 
