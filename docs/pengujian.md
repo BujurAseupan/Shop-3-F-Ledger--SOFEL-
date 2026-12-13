@@ -1,17 +1,18 @@
 # Hasil Pengujian Sistem SOFEL
 
-Pengujian SOFEL per 13 Desember 2026 (setelah revisi laci harian bersama dan HPP per menu): 57 test otomatis dan 73 skenario end-to-end lulus semua, dijalankan di PostgreSQL 18 (database yang sama jenisnya dengan server demo). Suite test juga lulus di SQLite, dan frontend (React + TypeScript) lolos pemeriksaan tipe dan build produksi. Semua pengujian otomatis dapat diulang dengan perintah di bagian akhir.
+Pengujian SOFEL per 14 Desember 2026: 64 test otomatis dan 73 skenario end-to-end lulus semua. Suite 57 test pertama dijalankan di PostgreSQL 18 lokal (database yang sama jenisnya dengan server demo); 7 test tambahan (reset data, hapus pengguna, ganti username) dijalankan di SQLite. Uji end-to-end diulang ke server demo online (Vercel + Neon PostgreSQL) dan lulus 73/73. Suite test juga lulus di SQLite, dan frontend (React + TypeScript) lolos pemeriksaan tipe dan build produksi. Semua pengujian otomatis dapat diulang dengan perintah di bagian akhir.
 
 ## Ringkasan
 
 | Jenis pengujian | Alat | Jumlah | Lulus |
 | --- | --- | --- | --- |
-| Unit & integrasi (otomatis) | pytest + TestClient FastAPI, PostgreSQL 18 lokal (juga lulus di SQLite) | 57 test | 57/57 |
-| End-to-end lewat HTTP ke server asli | `scripts/e2e_test.py` (httpx) terhadap uvicorn + PostgreSQL 18 lokal | 73 skenario | 73/73 |
+| Unit & integrasi (otomatis) | pytest + TestClient FastAPI, PostgreSQL 18 lokal dan SQLite | 64 test | 64/64 |
+| End-to-end lewat HTTP ke server lokal | `scripts/e2e_test.py` (httpx) terhadap uvicorn + PostgreSQL 18 lokal | 73 skenario | 73/73 |
+| End-to-end lewat HTTP ke server demo online | `scripts/e2e_test.py` terhadap https://shop-3-f-ledger-sofel.vercel.app (Vercel + Neon) | 73 skenario | 73/73 |
 | Build frontend | `tsc` + `vite build` | 1 build | Lulus |
 | Uji coba langsung bot Telegram | Telegram + Gemini asli, oleh pengembang | 6 skenario | Berjalan (sebelum revisi laci bersama) |
 
-Cakupan kode (code coverage) pengujian otomatis: **84%** dari 2280 pernyataan di paket `app`.
+Cakupan kode (code coverage) pengujian otomatis: **83%** dari 2419 pernyataan di paket `app` (14 Des 2026, SQLite; tabel per modul di bawah dari pengukuran 13 Des).
 
 ## 1. Pengujian unit dan integrasi (pytest)
 
@@ -76,6 +77,13 @@ Suite dijalankan di database PostgreSQL khusus uji (`sofel_test`); setiap test m
 | 55 | Bot Telegram | chat bebas buka jual qris void tutup tanpa perintah | Lulus |
 | 56 | Bot Telegram | perintah jual dengan cara bayar dan void | Lulus |
 | 57 | Bot Telegram | gemini buka dan bayar dipakai | Lulus |
+| 58 | Reset data uji | reset hapus transaksi, akun dan menu tetap | Lulus |
+| 59 | Reset data uji | reset semua mengosongkan master | Lulus |
+| 60 | Reset data uji | CLI reset minta kata kunci dan tolak produksi | Lulus |
+| 61 | Manajemen pengguna | hapus user tanpa riwayat permanen | Lulus |
+| 62 | Manajemen pengguna | hapus user dengan riwayat diarsipkan (tidak bisa login, username bebas, rantai audit valid) | Lulus |
+| 63 | Manajemen pengguna | tidak bisa hapus diri sendiri, karyawan tidak boleh hapus | Lulus |
+| 64 | Manajemen pengguna | admin ganti username sendiri (bentrok 409, format salah 422, tercatat di audit) | Lulus |
 
 ### Cakupan kode per modul
 
@@ -202,6 +210,10 @@ Target: `http://localhost:8768` · Waktu: 2026-12-13 19:48 · Lulus **73/73** ·
 | 73 | Autentikasi & otorisasi | Akun yang dinonaktifkan langsung kehilangan akses (401) | Lulus |
 
 
+### 2b. End-to-end ke server demo online
+
+Skrip yang sama dijalankan dari laptop pengembang ke server demo `https://shop-3-f-ledger-sofel.vercel.app` (Vercel, fungsi di region Singapura, database Neon PostgreSQL Singapura) pada 13 Desember 2026 pukul 21:16 WIB: **73/73 lulus** dalam 29,8 detik. Karena uji dijalankan malam hari, jam akses karyawan dilebarkan sementara lewat menu Pengaturan lalu dikembalikan; perubahan itu tercatat di audit log. Rincian per skenario ada di [hasil-uji-e2e-vercel.md](hasil-uji-e2e-vercel.md). Setelah uji, data uji di server demo dikosongkan (setara `app.reset`) dan akun uji dihapus.
+
 ## 3. Uji coba langsung bot Telegram
 
 Dilakukan pada 13 Desember 2026 sebelum revisi laci harian bersama, dengan bot @sofel_toko3f_bot, Gemini (`gemini-flash-lite-latest`, cadangan `gemini-3.1-flash-lite`) dan server lokal mode polling.
@@ -231,6 +243,11 @@ Dilakukan pada 13 Desember 2026 sebelum revisi laci harian bersama, dengan bot @
 | Dua karyawan dengan jadwal tumpang tindih memakai satu laci | Laci jadi sesi harian bersama; input tetap tercatat per karyawan dan direkap |
 | Penjualan dan cara bayar dicatat terpisah sehingga membingungkan (input dua kali untuk nontunai) | Setiap penjualan punya pilihan cara bayar; nontunai otomatis dihitung dari penjualan |
 | Buka/tutup laci dan void di Telegram hanya bisa lewat perintah | Chat biasa (Gemini + parser cadangan) mengenali buka/tutup laci, void, dan info; tetap dengan konfirmasi |
+| Render meminta kartu kredit untuk paket gratis | Hosting demo dipindah ke Vercel (web + API satu project) dengan Neon; migrasi dan seed otomatis saat start |
+| Fungsi Vercel default di AS (iad1) membuat migrasi ke Neon Singapura lambat | Region fungsi dipindah ke Singapura (sin1) |
+| Akun karyawan hanya bisa dinonaktifkan, tidak bisa dihapus | Tombol Hapus: akun tanpa riwayat dihapus permanen, akun dengan riwayat diarsipkan (hilang dari daftar, tidak bisa login, username bebas) agar audit tetap utuh; ditambah test |
+| Username admin tidak bisa diganti (hanya dari env saat seed) | Username bisa diubah di dialog Edit Pengguna, tercatat di audit log; ditambah test |
+| Test CLI reset bergantung pada isi `backend/.env` (gagal di mesin tanpa JWT secret) | Test mengatur JWT secret sendiri |
 
 ## Cara mengulang pengujian
 

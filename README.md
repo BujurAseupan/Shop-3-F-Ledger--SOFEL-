@@ -7,14 +7,19 @@ diubah diam-diam.
 
 Capstone Project Informatika UNSIL 2026.
 
+**Demo online:** <https://shop-3-f-ledger-sofel.vercel.app> (web), `/docs` (Swagger API), bot
+Telegram @sofel_toko3f_bot. Server demo di Vercel + Neon, uji end-to-end ke server ini lulus 73/73
+([hasil](docs/hasil-uji-e2e-vercel.md)).
+
 | Folder / file | Isi |
 | --- | --- |
 | `backend/` | REST API + bot Telegram (Python 3.13, FastAPI, SQLAlchemy, Alembic) |
-| `backend/tests/` | 60 test otomatis (pytest), lulus di PostgreSQL dan SQLite |
+| `backend/tests/` | 64 test otomatis (pytest), lulus di SQLite dan PostgreSQL |
 | `backend/scripts/e2e_test.py` | Uji end-to-end lewat HTTP (73 skenario) |
 | `backend/app/reset.py` | Kosongkan data uji (`python -m app.reset`), dengan konfirmasi |
 | `backend/scripts/impor_hpp.py` | Impor HPP per menu dari CSV lokal (data resep, tidak disimpan di repo) |
 | `docs/pengujian.md` | Hasil pengujian lengkap untuk laporan |
+| `docs/hasil-uji-e2e-vercel.md` | Hasil uji end-to-end ke server demo Vercel (73/73) |
 | `docs/deploy-vercel-neon.md` | Panduan deploy demo gratis (Vercel + Neon) |
 | `vercel.json` | Konfigurasi Vercel (web + API dalam satu project) |
 | `docs/deploy-render-neon.md`, `render.yaml` | Alternatif Render (butuh kartu kredit) |
@@ -26,8 +31,9 @@ Capstone Project Informatika UNSIL 2026.
 laci, selisih otomatis, rekap input per karyawan), tally penjualan per menu dengan snapshot
 harga dan HPP (HPP per menu dari data resep, selain itu 40% dari harga), pembayaran nontunai, pengeluaran
 per sumber dana (laci / kas utama), uang ekspedisi JNE dengan komisi 20% dan sisa kewajiban,
-stok cup otomatis, laporan harian/periode per lini usaha, audit log berantai hash, dan bot
-Telegram dengan pemahaman chat bebas (Gemini).
+stok cup otomatis, laporan harian/periode per lini usaha, audit log berantai hash, manajemen
+pengguna (admin bisa mengganti username/password dan menghapus akun; akun yang punya riwayat
+diarsipkan sehingga jejak audit tetap utuh), dan bot Telegram dengan pemahaman chat bebas (Gemini).
 
 **Arsitektur singkat:** satu backend FastAPI melayani web (REST, JSON) dan bot Telegram
 (webhook) dengan aturan bisnis yang sama. Data di PostgreSQL (SQLite untuk dev). Setiap
@@ -144,7 +150,8 @@ Vercel (web + API + bot via webhook, tanpa kartu kredit) dan Neon (PostgreSQL). 
 [docs/deploy-vercel-neon.md](docs/deploy-vercel-neon.md). Ringkasnya: import repo ini di Vercel
 (root repo, `vercel.json` sudah mengatur dua service), isi env var `SOFEL_*` termasuk
 `SOFEL_AUTO_MIGRATE=true`, lalu deploy. Migrasi, seed, dan pendaftaran webhook Telegram berjalan
-otomatis saat server start. Alternatif Render ada di
+otomatis saat server start. `SOFEL_ADMIN_PASSWORD` hanya dipakai saat akun admin pertama dibuat;
+setelah itu ganti username/password admin lewat web (menu Pengguna dan menu Ganti Password). Alternatif Render ada di
 [docs/deploy-render-neon.md](docs/deploy-render-neon.md), tetapi Render kini meminta kartu kredit.
 
 ### Memakai PostgreSQL

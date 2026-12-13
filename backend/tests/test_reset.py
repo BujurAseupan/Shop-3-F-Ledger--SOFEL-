@@ -41,6 +41,8 @@ def test_cli_reset_minta_kata_kunci_dan_tolak_produksi(monkeypatch, capsys):
     import app.reset as r
     from app.config import get_settings
     monkeypatch.setenv("SOFEL_ENV", "production")
+    # Di luar mode dev JWT secret wajib diganti; jangan bergantung pada isi backend/.env
+    monkeypatch.setenv("SOFEL_JWT_SECRET", "uji-" + "x" * 40)
     get_settings.cache_clear()
     try:
         assert r.main(["--konfirmasi", "HAPUS"]) == 2
