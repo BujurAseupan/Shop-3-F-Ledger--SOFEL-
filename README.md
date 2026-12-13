@@ -27,6 +27,11 @@ Telegram dengan pemahaman chat bebas (Gemini).
 (webhook) dengan aturan bisnis yang sama. Data di PostgreSQL (SQLite untuk dev). Setiap
 perubahan data tercatat di `audit_logs`.
 
+## Demo
+
+Panduan langkah demi langkah untuk presentasi (persiapan, akun, skenario web dan Telegram,
+dan solusi masalah umum) ada di [docs/panduan-demo.md](docs/panduan-demo.md).
+
 ## Menjalankan backend (Windows / PowerShell)
 
 Butuh Python 3.11+ (diuji di 3.13), Node.js 20+ (diuji di 24), dan PostgreSQL (diuji di
