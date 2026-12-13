@@ -21,7 +21,7 @@ def main():
             continue
         url = make_url(raw)
         if "GANTI_PASSWORD" in raw:
-            sys.exit(f"{key} masih berisi GANTI_PASSWORD; isi password postgres dulu di .env")
+            print(f"Lewati {key}: masih berisi GANTI_PASSWORD"); continue
         admin = url.set(drivername="postgresql", database="postgres").render_as_string(hide_password=False)
         with psycopg.connect(admin, autocommit=True) as conn:
             exists = conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (url.database,)).fetchone()

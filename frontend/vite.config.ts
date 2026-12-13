@@ -5,7 +5,7 @@ import { defineConfig, loadEnv } from "vite";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, import.meta.dirname, "");
-  const proxyTarget = env.VITE_API_PROXY_TARGET?.trim() || "http://127.0.0.1:8080";
+  const proxyTarget = env.VITE_API_PROXY_TARGET?.trim() || "http://127.0.0.1:8000";
 
   return {
     plugins: [react(), tailwindcss()],

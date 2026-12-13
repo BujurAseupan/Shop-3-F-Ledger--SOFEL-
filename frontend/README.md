@@ -29,7 +29,8 @@ Aplikasi berjalan secara default di <http://localhost:5173>.
 
 | Variabel | Default | Keterangan |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | `http://localhost:8000/api/v1` | Base URL REST API backend SOFEL |
+| `VITE_API_BASE_URL` | `/api/v1` | Base URL REST API. Saat dev, `/api/v1` diteruskan Vite ke backend |
+| `VITE_API_PROXY_TARGET` | `http://127.0.0.1:8000` | Alamat backend uvicorn untuk proxy dev (port 8080 sering dipakai Apache/XAMPP) |
 
 ## Build & Pemeriksaan Tipe
 

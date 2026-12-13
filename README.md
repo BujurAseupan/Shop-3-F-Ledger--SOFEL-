@@ -29,23 +29,56 @@ perubahan data tercatat di `audit_logs`.
 
 ## Menjalankan backend (Windows / PowerShell)
 
-Butuh Python 3.11+ (diuji di 3.13) dan PostgreSQL (diuji di PostgreSQL 18, installer resmi
-Windows). Tidak perlu Docker.
+Butuh Python 3.11+ (diuji di 3.13), Node.js 20+ (diuji di 24), dan PostgreSQL (diuji di
+PostgreSQL 18, installer resmi Windows). Tidak perlu Docker.
+
+### Cara cepat (Windows)
 
 ```powershell
 git clone https://github.com/BujurAseupan/Shop-3-F-Ledger--SOFEL-.git
-cd Shop-3-F-Ledger--SOFEL-\backend
+cd Shop-3-F-Ledger--SOFEL-
+powershell -ExecutionPolicy Bypass -File .\jalankan.ps1
+```
+
+Run pertama membuat `backend\.env` lalu berhenti. Isi `.env` itu (ganti `GANTI_PASSWORD` di 2 baris
+dengan password user `postgres`, isi `SOFEL_ADMIN_PASSWORD`, ganti `SOFEL_JWT_SECRET` dengan string
+acak), lalu jalankan perintah yang sama lagi. Skrip menyiapkan semuanya dan membuka dua jendela:
+backend di <http://localhost:8000/docs> dan aplikasi web di <http://localhost:5173>. Login awal:
+`admin` dengan password `SOFEL_ADMIN_PASSWORD`.
+
+### Langkah manual
+
+**Perhatikan folder di setiap blok.** Perintah backend dijalankan di folder `backend`, perintah
+frontend di folder `frontend`. Pakai dua terminal.
+
+Terminal 1, backend (mulai dari folder utama repo):
+
+```powershell
+cd backend
 python -m venv .venv
-.venv\Scripts\Activate.ps1
+.venv\Scripts\Activate.ps1      # bila ditolak: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 pip install -r requirements-dev.txt
 Copy-Item .env.example .env
-# Edit .env: ganti GANTI_PASSWORD (2 baris) dengan password user postgres di laptop Anda,
+# Edit backend\.env: ganti GANTI_PASSWORD (2 baris) dengan password user postgres,
 # isi SOFEL_ADMIN_PASSWORD, dan ganti SOFEL_JWT_SECRET dengan string acak.
 python scripts/buat_db_lokal.py  # buat database sofel dan sofel_test
 alembic upgrade head             # buat tabel
 python -m app.seed               # isi pengaturan, jenis cup, 45 menu, akun admin
-uvicorn app.main:app --reload
+uvicorn app.main:app --port 8000 --reload
 ```
+
+Terminal 2, frontend (mulai dari folder utama repo):
+
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env
+npm run dev                      # buka http://localhost:5173
+```
+
+Frontend meneruskan `/api` ke backend di port 8000 (lihat `frontend/.env`). Bila port 8000
+terpakai, jalankan uvicorn di port lain dan ubah `VITE_API_PROXY_TARGET` di `frontend/.env`.
+Port 8080 sering dipakai Apache/XAMPP di Windows, jadi sebaiknya hindari.
 
 Tidak punya PostgreSQL? Set `SOFEL_DATABASE_URL=sqlite:///./sofel.db` di `.env` dan lewati
 `buat_db_lokal.py`; semua fitur dan test juga jalan di SQLite. Setiap kali menarik versi baru
