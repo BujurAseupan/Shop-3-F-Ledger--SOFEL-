@@ -10,8 +10,9 @@ Capstone Project Informatika UNSIL 2026.
 | Folder / file | Isi |
 | --- | --- |
 | `backend/` | REST API + bot Telegram (Python 3.13, FastAPI, SQLAlchemy, Alembic) |
-| `backend/tests/` | 57 test otomatis (pytest), lulus di PostgreSQL dan SQLite |
+| `backend/tests/` | 60 test otomatis (pytest), lulus di PostgreSQL dan SQLite |
 | `backend/scripts/e2e_test.py` | Uji end-to-end lewat HTTP (73 skenario) |
+| `backend/app/reset.py` | Kosongkan data uji (`python -m app.reset`), dengan konfirmasi |
 | `backend/scripts/impor_hpp.py` | Impor HPP per menu dari CSV lokal (data resep, tidak disimpan di repo) |
 | `docs/pengujian.md` | Hasil pengujian lengkap untuk laporan |
 | `docs/deploy-render-neon.md` | Panduan deploy demo gratis (Render + Neon) |
@@ -118,6 +119,23 @@ python scripts/e2e_test.py --base http://localhost:8000   # uji end-to-end, serv
 ```
 
 Rincian hasil ada di [docs/pengujian.md](docs/pengujian.md).
+
+### Mengosongkan data uji (reset)
+
+Sebelum demo atau sebelum dipakai sungguhan, hapus data hasil coba-coba (matikan backend dan bot dulu):
+
+```powershell
+cd backend
+.venv\Scripts\python -m app.reset          # hapus transaksi; akun, menu, HPP, setting tetap
+.venv\Scripts\python -m app.reset --all    # kosongkan semua lalu seed ulang (menu default + admin)
+```
+
+Yang dihapus pada mode biasa: laci, penjualan, nontunai, pengeluaran, uang dan setoran JNE,
+mutasi stok cup, audit log, dan konfirmasi Telegram tertunda. Skrip menampilkan jumlah baris
+lalu meminta Anda mengetik `HAPUS`; data yang terhapus tidak bisa dikembalikan. Setelah reset,
+isi lagi stok awal cup lewat menu Stok Cup. Setelah `--all`, jalankan ulang `impor_hpp.py`
+dan tautkan ulang Telegram. Skrip menolak jalan bila `SOFEL_ENV` bukan `dev`, kecuali diberi
+`--izinkan-produksi`.
 
 ## Deploy demo (gratis)
 

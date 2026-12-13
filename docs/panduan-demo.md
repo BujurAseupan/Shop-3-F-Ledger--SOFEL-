@@ -7,6 +7,9 @@ Urutan singkat untuk mendemokan SOFEL dari laptop. Total sekitar 15 menit.
 1. Pastikan PostgreSQL menyala. Buka `services.msc`, cari `postgresql-x64-18`, dan pastikan
    statusnya *Running* (biasanya otomatis menyala saat laptop hidup).
 2. Matikan XAMPP/Apache bila sedang jalan (opsional, cukup agar port tidak bentrok).
+   Bila database masih berisi data coba-coba, kosongkan dulu (backend dan bot dalam keadaan mati):
+   `cd backend` lalu `.venv\Scripts\python -m app.reset`, ketik `HAPUS`. Akun, menu, HPP, dan
+   setting tetap; setelah itu isi stok awal cup lewat menu Stok Cup.
 3. Di folder utama repo, jalankan:
 
    ```powershell
