@@ -32,7 +32,7 @@ Urutan singkat untuk mendemokan SOFEL dari laptop. Total sekitar 15 menit.
 | Karyawan | `karyawan_uji` | atur sendiri sekali (lihat di bawah) |
 
 Mengatur password karyawan: login sebagai admin, buka **Pengguna**, edit `karyawan_uji`, isi
-password baru (minimal 8 karakter), simpan. Bila akun belum ada, buat dengan tombol tambah user
+password baru (minimal 8 karakter), simpan. Bila akun belum ada, buat dengan tombol **Buat Pengguna Baru**
 dan peran *karyawan*.
 
 Untuk Telegram: HP admin sudah tertaut. HP karyawan kirim `/start` ke bot untuk melihat Chat ID,
