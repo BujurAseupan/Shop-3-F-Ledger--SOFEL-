@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -7,6 +9,9 @@ from app.routers import settings as settings_router
 from app.routers import telegram as telegram_router
 
 settings = get_settings()
+
+# URL request Telegram berisi token bot; jangan sampai tercetak di log server
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 app = FastAPI(
     title="SOFEL API",

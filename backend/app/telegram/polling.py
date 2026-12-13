@@ -16,6 +16,9 @@ from app.telegram.client import TelegramClient
 
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    # URL request Telegram berisi token bot; jangan sampai tercetak di log
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
     client = TelegramClient()
     me = client.call("getMe")
     client.call("deleteWebhook")
