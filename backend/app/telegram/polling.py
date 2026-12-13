@@ -3,7 +3,8 @@
     python -m app.telegram.polling
 
 Menghapus webhook yang terdaftar lalu mengambil pesan dengan getUpdates.
-Untuk deploy, pakai webhook: python -m app.telegram.set_webhook https://domain/api/v1/telegram/webhook
+PERHATIAN: jangan jalankan ini bila bot yang sama sudah di-deploy (Render), karena
+webhook server demo akan terhapus sampai server itu restart.
 """
 
 import logging

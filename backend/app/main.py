@@ -1,5 +1,8 @@
 import logging
 
+import threading
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -9,11 +12,32 @@ from app.routers import settings as settings_router
 from app.routers import telegram as telegram_router
 
 settings = get_settings()
+log = logging.getLogger("sofel")
 
 # URL request Telegram berisi token bot; jangan sampai tercetak di log server
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
+
+
+def _auto_webhook() -> None:
+    try:
+        from app.telegram.set_webhook import register_webhook
+        url = settings.public_url.rstrip("/") + "/api/v1/telegram/webhook"
+        register_webhook(url)
+        log.warning("Webhook Telegram terdaftar ke %s", url)
+    except Exception as e:  # jangan gagalkan start server hanya karena Telegram
+        log.warning("Gagal mendaftarkan webhook Telegram: %s", e)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if settings.telegram_bot_token and settings.public_url:
+        threading.Thread(target=_auto_webhook, daemon=True).start()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="SOFEL API",
     description=(
         "**Shop 3 F Ledger**: pencatatan penjualan, stok cup, kas, dan rekonsiliasi "

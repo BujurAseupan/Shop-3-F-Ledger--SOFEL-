@@ -25,9 +25,9 @@ async def webhook(request: Request, db: DB,
                   x_telegram_bot_api_secret_token: str | None = Header(default=None)):
     """Dipanggil server Telegram. Diamankan dengan secret token yang didaftarkan saat setWebhook."""
     s = get_settings()
-    if not s.telegram_bot_token or not s.telegram_webhook_secret:
+    if not s.telegram_bot_token:
         raise HTTPException(status.HTTP_404_NOT_FOUND)
-    if not hmac.compare_digest(x_telegram_bot_api_secret_token or "", s.telegram_webhook_secret):
+    if not hmac.compare_digest(x_telegram_bot_api_secret_token or "", s.telegram_secret_token):
         raise HTTPException(status.HTTP_403_FORBIDDEN)
     update = await request.json()
     from app.telegram.bot import Bot

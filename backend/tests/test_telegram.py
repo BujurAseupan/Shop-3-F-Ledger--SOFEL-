@@ -154,7 +154,6 @@ def test_webhook_tolak_secret_salah(client, monkeypatch):
     from app.config import get_settings
     s = get_settings()
     monkeypatch.setattr(s, "telegram_bot_token", "123:abc")
-    monkeypatch.setattr(s, "telegram_webhook_secret", "rahasia")
     r = client.post("/api/v1/telegram/webhook", json={}, headers={"X-Telegram-Bot-Api-Secret-Token": "salah"})
     assert r.status_code == 403
     monkeypatch.setattr(s, "telegram_bot_token", None)
@@ -168,14 +167,14 @@ def test_webhook_end_to_end(client, db, monkeypatch):
 
     s = get_settings()
     monkeypatch.setattr(s, "telegram_bot_token", "123:abc")
-    monkeypatch.setattr(s, "telegram_webhook_secret", "rahasia")
     fake = FakeTelegram()
     monkeypatch.setattr(tg_router, "get_client", lambda: fake)
     monkeypatch.setattr("app.telegram.bot.parse_with_gemini", lambda text, names: None)
     budi = db.scalar(select(User).where(User.username == "budi"))
     budi.telegram_chat_id = str(CHAT)
     db.commit()
-    hdr = {"X-Telegram-Bot-Api-Secret-Token": "rahasia"}
+    hdr = {"X-Telegram-Bot-Api-Secret-Token": s.telegram_secret_token}
+    assert re.fullmatch(r"[A-Za-z0-9_-]{1,256}", s.telegram_secret_token)
 
     def send(text):
         r = client.post("/api/v1/telegram/webhook", headers=hdr,

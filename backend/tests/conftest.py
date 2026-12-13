@@ -27,16 +27,40 @@ KARYAWAN2 = ("sari", "sari12345")
 JKT = ZoneInfo("Asia/Jakarta")
 
 
+def _postgres_test_url() -> str | None:
+    """Jalankan suite yang sama di PostgreSQL dengan: $env:SOFEL_TEST_ON_POSTGRES="1"; pytest
+    URL diambil dari SOFEL_TEST_DATABASE_URL (env atau backend/.env). Pakai database KHUSUS uji:
+    semua tabel dibuat ulang dan dihapus."""
+    if os.environ.get("SOFEL_TEST_ON_POSTGRES") != "1":
+        return None
+    from dotenv import dotenv_values
+
+    from app.config import Settings
+    url = os.environ.get("SOFEL_TEST_DATABASE_URL") or dotenv_values(".env").get("SOFEL_TEST_DATABASE_URL")
+    if not url:
+        raise RuntimeError("SOFEL_TEST_DATABASE_URL belum diisi")
+    return Settings.normalize_db_url(url)
+
+
+PG_URL = _postgres_test_url()
+
+
 @pytest.fixture
 def engine():
-    eng = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    if PG_URL:
+        eng = create_engine(PG_URL)
+        Base.metadata.drop_all(eng)
+    else:
+        eng = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
 
-    @event.listens_for(eng, "connect")
-    def _fk(conn, _):
-        conn.execute("PRAGMA foreign_keys=ON")
+        @event.listens_for(eng, "connect")
+        def _fk(conn, _):
+            conn.execute("PRAGMA foreign_keys=ON")
 
     Base.metadata.create_all(eng)
     yield eng
+    if PG_URL:
+        Base.metadata.drop_all(eng)
     eng.dispose()
 
 

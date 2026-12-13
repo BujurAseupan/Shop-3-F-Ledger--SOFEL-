@@ -9,6 +9,7 @@ Data uji tetap tersimpan (sesuai aturan tanpa hapus); jalankan di database demo/
 """
 
 import argparse
+import os
 import sys
 import time
 from datetime import datetime
@@ -28,9 +29,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://localhost:8000")
     ap.add_argument("--admin", default="admin")
-    ap.add_argument("--password", required=True)
+    ap.add_argument("--password", default=None,
+                    help="Password admin; default diambil dari SOFEL_ADMIN_PASSWORD di backend/.env")
     ap.add_argument("--out", default=None, help="Tulis hasil sebagai tabel Markdown")
     a = ap.parse_args()
+    if not a.password:
+        from dotenv import dotenv_values
+        a.password = os.environ.get("SOFEL_ADMIN_PASSWORD") or dotenv_values(".env").get("SOFEL_ADMIN_PASSWORD")
+        if not a.password:
+            raise SystemExit("Isi --password atau SOFEL_ADMIN_PASSWORD di backend/.env")
 
     c = httpx.Client(base_url=a.base.rstrip("/") + "/api/v1", timeout=60)
     sfx = str(int(time.time()))[-6:]

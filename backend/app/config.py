@@ -4,6 +4,7 @@ Kode yang sama dipakai untuk dev (SQLite), demo (Render + Neon/Supabase),
 dan produksi; yang berbeda hanya isi env var.
 """
 
+import hashlib
 from functools import lru_cache
 
 from pydantic import AliasChoices, Field, field_validator, model_validator
@@ -51,6 +52,17 @@ class Settings(BaseSettings):
         if self.env != "dev" and self.jwt_secret == DEFAULT_SECRET:
             raise ValueError("SOFEL_JWT_SECRET wajib diganti di luar mode dev")
         return self
+
+    public_url: str | None = Field(
+        default=None, validation_alias=AliasChoices("SOFEL_PUBLIC_URL", "RENDER_EXTERNAL_URL"),
+        description="URL publik server; bila ada, webhook Telegram didaftarkan otomatis saat start")
+
+    @property
+    def telegram_secret_token(self) -> str:
+        """Secret untuk header webhook Telegram (hanya boleh A-Z a-z 0-9 _ -), diturunkan
+        dari SOFEL_TELEGRAM_WEBHOOK_SECRET atau, bila kosong, dari SOFEL_JWT_SECRET."""
+        raw = self.telegram_webhook_secret or self.jwt_secret
+        return hashlib.sha256(f"telegram:{raw}".encode()).hexdigest()
 
     @property
     def is_sqlite(self) -> bool:
