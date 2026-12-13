@@ -21,3 +21,9 @@ Thumbs.db
 # Frontend (nanti)
 node_modules/
 dist/
+
+# Aset & data rahasia bisnis mitra: hanya di laptop, jangan di-commit
+frontend/public/menu/
+frontend/public/brand/
+*hpp*.csv
+Bahan Mitra/
