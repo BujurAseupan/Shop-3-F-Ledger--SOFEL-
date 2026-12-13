@@ -74,12 +74,12 @@ def test_chat_belum_terdaftar(db, jam):
 def test_alur_shift_lengkap_lewat_bot(tg):
     say, press, fake, db = tg["say"], tg["press"], tg["fake"], tg["db"]
     say("/jual matcha og 2")
-    assert "Belum ada shift buka" in fake.last
+    assert "Belum ada laci buka" in fake.last
 
     say("/buka 100rb")
     assert "modal laci Rp100.000" in fake.last
     press()
-    assert "Shift #" in fake.edits[-1]
+    assert "Laci #" in fake.edits[-1]
 
     say("/jual matcha og 5, sie teh l 12")
     assert "Matcha OG × 5" in fake.last and "Sie Teh L × 12" in fake.last

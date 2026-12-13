@@ -100,7 +100,7 @@ class Bot:
     def _require_shift(self, user: User) -> Shift:
         s = self._open_shift(user)
         if s is None:
-            raise BotError("Belum ada shift buka. Ketik /buka 100rb dulu (100rb = modal laci).")
+            raise BotError("Belum ada laci buka hari ini. Ketik /buka 100rb dulu (100rb = modal laci).")
         return s
 
     def _matcher(self) -> parser.MenuMatcher:
@@ -208,7 +208,7 @@ class Bot:
     def _cmd_ringkas(self, chat_id, user):
         shift = self._require_shift(user)
         r = shifts_router.build_summary(self.db, shift, user)
-        lines = [f"<b>Shift #{shift.id}</b> ({shift.lokasi.value}, {shift.tanggal})",
+        lines = [f"<b>Laci #{shift.id}</b> ({shift.lokasi.value}, {shift.tanggal})",
                  f"Modal awal: {rp(r.modal_awal)}", f"Penjualan: {rp(r.penjualan)}",
                  f"Nontunai: {rp(r.nontunai)}", f"Penjualan tunai: {rp(r.penjualan_tunai)}",
                  f"JNE tunai: {rp(r.jne_tunai)}", f"Belanja dari laci: {rp(r.pengeluaran_laci)}"]
@@ -400,13 +400,13 @@ class Bot:
             t = a["type"]
             if t == "buka":
                 s = shifts_router.open_shift(db, user, ShiftOpen(lokasi=a["lokasi"], modal_awal=a["modal"]))
-                return f"✅ Shift #{s.id} dibuka, modal {rp(s.modal_awal)}"
+                return f"✅ Laci #{s.id} dibuka, modal {rp(s.modal_awal)}"
             shift = self._open_shift(user)
             if t == "jne" and a["metode"] == "qris":
                 d = jne_router.create_deposit(db, user, DepositIn(metode="qris", nominal=a["nominal"]))
                 return f"✅ Uang JNE QRIS {rp(d.nominal)} dicatat"
             if shift is None:
-                return f"⚠️ {self.describe(a).splitlines()[0]}: gagal, tidak ada shift buka"
+                return f"⚠️ {self.describe(a).splitlines()[0]}: gagal, belum ada laci buka"
             if t == "jual":
                 body = SalesTallyIn(items=[SaleLine(menu_item_id=i["menu_item_id"], qty=i["qty"]) for i in a["items"]])
                 rows = sales_router.add_sales(db, user, shift.id, body)
@@ -426,7 +426,7 @@ class Bot:
                 res = shifts_router.close_shift(db, user, shift.id, ShiftClose(
                     uang_fisik_akhir=a["uang_fisik"], setoran_tunai=a["setoran"]))
                 r = res.ringkasan
-                msg = (f"✅ Shift #{shift.id} ditutup\nPenjualan {rp(r.penjualan)} · Setoran {rp(r.setoran_tunai)}\n"
+                msg = (f"✅ Laci #{shift.id} ditutup\nPenjualan {rp(r.penjualan)} · Setoran {rp(r.setoran_tunai)}\n"
                        f"Laci seharusnya {rp(r.laci_seharusnya)} · Uang fisik {rp(r.uang_fisik_akhir)}\n"
                        f"Selisih: <b>{rp(r.selisih)}</b>")
                 if r.perlu_alasan:
