@@ -13,7 +13,7 @@ from sqlalchemy import create_engine, event, select  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
-from app import deps  # noqa: E402
+from app import timeutil  # noqa: E402
 from app.database import Base, get_db  # noqa: E402
 from app.enums import Role  # noqa: E402
 from app.main import app  # noqa: E402
@@ -56,7 +56,7 @@ def db(engine):
 def jam(monkeypatch):
     """Atur jam 'sekarang' untuk cek jam akses. Default 10:00 WIB."""
     state = {"now": datetime(2026, 12, 13, 10, 0, tzinfo=JKT)}
-    monkeypatch.setattr(deps, "now_local", lambda: state["now"])
+    monkeypatch.setattr(timeutil, "now_local", lambda: state["now"])
 
     def set_time(h: int, m: int = 0):
         state["now"] = state["now"].replace(hour=h, minute=m)

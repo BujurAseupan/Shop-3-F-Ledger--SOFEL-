@@ -8,6 +8,7 @@ menunjukkan baris pertama yang rantainya putus.
 
 import hashlib
 import json
+from contextvars import ContextVar
 from datetime import date, datetime, timezone
 from enum import Enum
 
@@ -19,6 +20,9 @@ from app.models import AuditLog
 from app.timeutil import utcnow
 
 GENESIS_HASH = "0" * 64
+
+# Sumber aksi untuk request yang sedang berjalan (web atau telegram).
+current_source: ContextVar[AuditSumber] = ContextVar("audit_source", default=AuditSumber.web)
 
 
 def _json_default(v):
@@ -82,7 +86,7 @@ def record(
     record_id: int | str | None = None,
     data_lama: dict | None = None,
     data_baru: dict | None = None,
-    sumber: AuditSumber = AuditSumber.web,
+    sumber: AuditSumber | None = None,
 ) -> AuditLog:
     """Tambahkan satu baris audit di transaksi yang sama dengan perubahan datanya."""
     if db.get_bind().dialect.name == "postgresql":
@@ -92,7 +96,7 @@ def record(
     entry = AuditLog(
         waktu=utcnow(),
         user_id=user_id,
-        sumber=sumber,
+        sumber=sumber or current_source.get(),
         aksi=aksi,
         tabel=tabel,
         record_id=None if record_id is None else str(record_id),
