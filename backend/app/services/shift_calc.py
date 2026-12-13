@@ -1,6 +1,7 @@
 """Rumus tutup shift (bagian 8 dokumen kebutuhan).
 
     penjualan tunai = penjualan shift − Σ nontunai
+                      (nontunai = penjualan bermetode qris/gofood/grabfood + catatan nontunai manual)
     laci seharusnya = modal_awal + penjualan tunai + uang JNE tunai
                       − setoran_tunai − Σ pengeluaran (sumber_dana = laci)
     selisih         = uang_fisik_akhir − laci seharusnya
@@ -13,7 +14,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.enums import DepositMetode, RecordStatus, SumberDana
+from app.enums import DepositMetode, MetodeBayar, RecordStatus, SumberDana
 from app.models import ExpeditionDeposit, Expense, NoncashPayment, Sale, Shift
 
 
@@ -50,8 +51,11 @@ def shift_totals(db: Session, shift_id: int) -> ShiftTotals:
     aktif = RecordStatus.aktif
     return ShiftTotals(
         penjualan=_sum(db, Sale.subtotal, Sale.shift_id == shift_id, Sale.status == aktif),
-        nontunai=_sum(db, NoncashPayment.nominal, NoncashPayment.shift_id == shift_id,
-                      NoncashPayment.status == aktif),
+        # nontunai = penjualan yang dibayar nontunai + catatan nontunai manual (penyesuaian)
+        nontunai=_sum(db, Sale.subtotal, Sale.shift_id == shift_id, Sale.status == aktif,
+                      Sale.metode_bayar != MetodeBayar.tunai)
+        + _sum(db, NoncashPayment.nominal, NoncashPayment.shift_id == shift_id,
+               NoncashPayment.status == aktif),
         jne_tunai=_sum(db, ExpeditionDeposit.nominal, ExpeditionDeposit.shift_id == shift_id,
                        ExpeditionDeposit.metode == DepositMetode.cash, ExpeditionDeposit.status == aktif),
         pengeluaran_laci=_sum(db, Expense.nominal, Expense.shift_id == shift_id,

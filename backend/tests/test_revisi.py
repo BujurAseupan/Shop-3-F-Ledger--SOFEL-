@@ -106,3 +106,22 @@ class _NoClose:
 
     def __exit__(self, *a):
         return False
+
+
+def test_cara_bayar_per_penjualan_masuk_nontunai_dan_laporan(client, kary_h, admin_h, menu):
+    sid = client.post(f"{API}/shifts", json={"lokasi": "toko", "modal_awal": 50_000}, headers=kary_h).json()["id"]
+    r = client.post(f"{API}/shifts/{sid}/sales", headers=kary_h, json={
+        "metode_bayar": "qris", "items": [{"menu_item_id": menu["Matcha OG"], "qty": 2},
+                                          {"menu_item_id": menu["Sie Teh L"], "qty": 1, "metode_bayar": "tunai"}]})
+    assert [s["metode_bayar"] for s in r.json()] == ["qris", "tunai"]
+    client.post(f"{API}/shifts/{sid}/sales", headers=kary_h,
+                json={"items": [{"menu_item_id": menu["Americano"], "qty": 1}]})  # default tunai
+    ring = client.get(f"{API}/shifts/{sid}/ringkasan", headers=admin_h).json()
+    assert ring["nontunai"] == 24_000
+    assert ring["penjualan_tunai"] == ring["penjualan"] - 24_000
+    assert ring["laci_seharusnya"] == 50_000 + ring["penjualan_tunai"]
+    rep = client.get(f"{API}/reports/harian", params={"tanggal": _tgl(client, admin_h)}, headers=admin_h).json()
+    assert rep["fnb"]["nontunai_per_metode"] == {"qris": 24_000}
+    assert rep["fnb"]["penjualan_per_metode"]["qris"] == 24_000
+    assert client.post(f"{API}/shifts/{sid}/sales", headers=kary_h, json={
+        "metode_bayar": "dana", "items": [{"menu_item_id": menu["Americano"], "qty": 1}]}).status_code == 422

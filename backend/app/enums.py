@@ -27,6 +27,14 @@ class NoncashMetode(StrEnum):
     grabfood = "grabfood"
 
 
+class MetodeBayar(StrEnum):
+    """Cara bayar per baris penjualan. Selain tunai, uangnya tidak masuk laci."""
+    tunai = "tunai"
+    qris = "qris"
+    gofood = "gofood"
+    grabfood = "grabfood"
+
+
 class ExpenseKategori(StrEnum):
     es_batu = "es_batu"
     galon = "galon"

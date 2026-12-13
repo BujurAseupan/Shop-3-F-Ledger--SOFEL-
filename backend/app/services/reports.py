@@ -10,7 +10,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.enums import DepositMetode, ExpenseKategori, Lini, RecordStatus, ShiftStatus, SumberDana
+from app.enums import DepositMetode, ExpenseKategori, MetodeBayar, Lini, RecordStatus, ShiftStatus, SumberDana
 from app.models import (
     ExpeditionDeposit,
     Expense,
@@ -63,12 +63,15 @@ def aktivitas_karyawan(db: Session, shift_ids: list[int]) -> list[dict]:
         return rows.setdefault(uid, {"user_id": uid, "jumlah_input": 0, "cup_terjual": 0, "penjualan": 0,
                                      "nontunai": 0, "pengeluaran_laci": 0, "jne_tunai": 0})
 
-    for uid, qty, sub in db.execute(select(Sale.created_by, Sale.qty, Sale.subtotal).where(
-            Sale.shift_id.in_(shift_ids), Sale.status == AKTIF)):
+    for uid, qty, sub, metode in db.execute(
+            select(Sale.created_by, Sale.qty, Sale.subtotal, Sale.metode_bayar).where(
+                Sale.shift_id.in_(shift_ids), Sale.status == AKTIF)):
         r = acc(uid)
         r["jumlah_input"] += 1
         r["cup_terjual"] += qty
         r["penjualan"] += sub
+        if metode != MetodeBayar.tunai:
+            r["nontunai"] += sub
     for uid, nom in db.execute(select(NoncashPayment.created_by, NoncashPayment.nominal).where(
             NoncashPayment.shift_id.in_(shift_ids), NoncashPayment.status == AKTIF)):
         r = acc(uid)
@@ -95,7 +98,7 @@ def laporan_periode(db: Session, mulai: date, selesai: date, top_n: int = 10) ->
     # --- Penjualan FnB ---
     sale_rows = db.execute(
         select(Shift.tanggal, Shift.lokasi, MenuCategory.nama, MenuItem.id, MenuItem.nama,
-               Sale.qty, Sale.harga_satuan, Sale.hpp_satuan, Sale.subtotal)
+               Sale.qty, Sale.harga_satuan, Sale.hpp_satuan, Sale.subtotal, Sale.metode_bayar)
         .join(Shift, Sale.shift_id == Shift.id)
         .join(MenuItem, Sale.menu_item_id == MenuItem.id)
         .join(MenuCategory, MenuItem.category_id == MenuCategory.id)
@@ -130,6 +133,12 @@ def laporan_periode(db: Session, mulai: date, selesai: date, top_n: int = 10) ->
         .where(NoncashPayment.status == AKTIF, *in_shift)
     ).all()
     nontunai_per_metode: dict[str, int] = defaultdict(int)
+    penjualan_per_metode: dict[str, int] = defaultdict(int)
+    for r in sale_rows:
+        penjualan_per_metode[r.metode_bayar.value] += r.subtotal
+        if r.metode_bayar != MetodeBayar.tunai:
+            nontunai_per_metode[r.metode_bayar.value] += r.subtotal
+            per_hari[r.tanggal]["nontunai"] += r.subtotal
     for tgl, metode, nominal in nontunai_rows:
         nontunai_per_metode[metode.value] += nominal
         per_hari[tgl]["nontunai"] += nominal
@@ -199,6 +208,7 @@ def laporan_periode(db: Session, mulai: date, selesai: date, top_n: int = 10) ->
             "per_lokasi": dict(per_lokasi),
             "nontunai": nontunai,
             "nontunai_per_metode": dict(nontunai_per_metode),
+            "penjualan_per_metode": dict(penjualan_per_metode),
             "penjualan_tunai": penjualan - nontunai,
             "menu_terlaris": top,
         },
@@ -257,6 +267,10 @@ def laporan_kas_utama(db: Session, mulai: date | None = None, selesai: date | No
         select(func.coalesce(func.sum(NoncashPayment.nominal), 0))
         .join(Shift, NoncashPayment.shift_id == Shift.id)
         .where(NoncashPayment.status == AKTIF, *rng(Shift.tanggal))
+    ) or 0) + int(db.scalar(
+        select(func.coalesce(func.sum(Sale.subtotal), 0))
+        .join(Shift, Sale.shift_id == Shift.id)
+        .where(Sale.status == AKTIF, Sale.metode_bayar != MetodeBayar.tunai, *rng(Shift.tanggal))
     ) or 0)
     jne_qris = _sum(db, ExpeditionDeposit.nominal, ExpeditionDeposit.status == AKTIF,
                     ExpeditionDeposit.metode == DepositMetode.qris, *rng(ExpeditionDeposit.tanggal))

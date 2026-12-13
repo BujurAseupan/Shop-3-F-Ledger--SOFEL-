@@ -10,6 +10,7 @@ from app.enums import (
     ExpenseKategori,
     Lini,
     Lokasi,
+    MetodeBayar,
     NoncashMetode,
     RecordStatus,
     Role,
@@ -241,10 +242,13 @@ class ShiftCloseResult(BaseModel):
 class SaleLine(BaseModel):
     menu_item_id: int
     qty: int = Field(gt=0, le=10000)
+    metode_bayar: MetodeBayar | None = Field(default=None, description="Kosong = ikut metode_bayar tally")
 
 
 class SalesTallyIn(BaseModel):
     items: list[SaleLine] = Field(min_length=1, description="Tally qty per menu untuk shift ini")
+    metode_bayar: MetodeBayar = Field(default=MetodeBayar.tunai,
+                                      description="Cara bayar: tunai (masuk laci) atau qris/gofood/grabfood")
 
 
 class SaleOut(VoidFields):
@@ -255,6 +259,7 @@ class SaleOut(VoidFields):
     harga_satuan: int
     hpp_satuan: int
     subtotal: int
+    metode_bayar: MetodeBayar
 
 
 # ---------- Noncash ----------

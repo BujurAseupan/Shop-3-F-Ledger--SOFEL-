@@ -23,7 +23,10 @@ def hitung_hpp_satuan(harga: int, hpp_persen: int, hpp_menu: int | None = None) 
 @router.post("/shifts/{shift_id}/sales", response_model=list[SaleOut], status_code=201,
              summary="Input tally penjualan (qty per menu) untuk shift")
 def add_sales(db: DB, user: CurrentUser, shift_id: int, body: SalesTallyIn):
-    """Contoh body: `{"items": [{"menu_item_id": 2, "qty": 5}, {"menu_item_id": 44, "qty": 12}]}`.
+    """Contoh body: `{"items": [{"menu_item_id": 2, "qty": 5}, {"menu_item_id": 44, "qty": 12}], "metode_bayar": "tunai"}`.
+
+    Penjualan nontunai (qris/gofood/grabfood) otomatis dihitung sebagai uang nontunai, jadi
+    tidak perlu dicatat lagi di /noncash (endpoint itu untuk penyesuaian saja).
 
     Harga dan HPP (HPP menu bila diisi, selain itu hpp_persen) diambil saat ini lalu disimpan sebagai snapshot.
     Stok cup otomatis berkurang (mutasi 'terjual'). Input berulang untuk menu yang sama
@@ -40,7 +43,8 @@ def add_sales(db: DB, user: CurrentUser, shift_id: int, body: SalesTallyIn):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Menu '{item.nama}' sedang nonaktif")
         hpp = hitung_hpp_satuan(item.harga, hpp_persen, item.hpp)
         sale = Sale(shift_id=shift.id, menu_item_id=item.id, qty=line.qty, harga_satuan=item.harga,
-                    hpp_satuan=hpp, subtotal=item.harga * line.qty, created_by=user.id)
+                    hpp_satuan=hpp, subtotal=item.harga * line.qty, created_by=user.id,
+                    metode_bayar=line.metode_bayar or body.metode_bayar)
         db.add(sale)
         db.flush()
         if item.cup_type_id:

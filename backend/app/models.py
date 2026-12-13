@@ -28,6 +28,7 @@ from app.enums import (
     ExpenseKategori,
     Lini,
     Lokasi,
+    MetodeBayar,
     NoncashMetode,
     RecordStatus,
     Role,
@@ -143,6 +144,9 @@ class Sale(VoidableMixin, Base):
     harga_satuan: Mapped[int] = mapped_column(Money, nullable=False)
     hpp_satuan: Mapped[int] = mapped_column(Money, nullable=False)
     subtotal: Mapped[int] = mapped_column(Money, nullable=False)
+    metode_bayar: Mapped[MetodeBayar] = mapped_column(
+        enum_col(MetodeBayar, "metode_bayar"), default=MetodeBayar.tunai,
+        server_default=MetodeBayar.tunai.value, nullable=False)
 
     menu_item: Mapped[MenuItem] = relationship()
 
