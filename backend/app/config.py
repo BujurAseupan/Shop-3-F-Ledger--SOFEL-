@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     admin_password: str | None = None
     enforce_access_hours: bool = True
 
+    # Bot Telegram & Gemini (opsional; kosong = fitur nonaktif)
+    telegram_bot_token: str | None = None
+    telegram_webhook_secret: str | None = None
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-flash-latest"
+
     @field_validator("database_url")
     @classmethod
     def normalize_db_url(cls, v: str) -> str:
