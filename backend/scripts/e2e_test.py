@@ -164,6 +164,14 @@ def main():
 
     check(g, "Catat QRIS Rp30.000", c.post(f"/shifts/{sid}/noncash", headers=K1,
                                            json={"metode": "qris", "nominal": 30_000}).status_code == 201)
+    nt0 = c.get(f"/shifts/{sid}/ringkasan", headers=K1).json()["nontunai"]
+    r = c.post(f"/shifts/{sid}/sales", headers=K1, json={
+        "metode_bayar": "qris", "items": [{"menu_item_id": menu["Matcha OG"]["id"], "qty": 1}]})
+    check(g, "Penjualan dengan cara bayar QRIS tersimpan", r.status_code == 201 and
+          r.json()[0]["metode_bayar"] == "qris", r.text)
+    check(g, "Penjualan QRIS otomatis menambah nontunai (tidak masuk laci)",
+          c.get(f"/shifts/{sid}/ringkasan", headers=K1).json()["nontunai"] == nt0 + 12_000)
+    c.post(f"/sales/{r.json()[0]['id']}/void", headers=K1, json={"alasan": "uji cara bayar"})
     check(g, "Catat uang JNE tunai Rp50.000", c.post("/jne/deposits", headers=K1, json={
         "metode": "cash", "nominal": 50_000, "shift_id": sid}).status_code == 201)
     check(g, "Catat belanja es batu dari laci Rp10.000", c.post("/expenses", headers=K1, json={

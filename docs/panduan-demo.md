@@ -51,9 +51,12 @@ atas nama penginputnya.
 Karyawan (login `karyawan_uji`):
 
 1. **Buka laci**: menu **Laci Hari Ini**, pilih lokasi *toko*, isi modal awal (misal Rp100.000).
-2. **Tally Penjualan**: tambah beberapa menu, misal Matcha OG 5 dan Sie Teh L 12. Foto menu
+2. **Tally Penjualan**: tambah Matcha OG 5 dan Sie Teh L 12, pilih cara bayar **Tunai**, simpan.
+   Lalu tambah Matcha OG 2, pilih **QRIS**, simpan. Kolom "Bayar" di riwayat menunjukkan cara
+   bayarnya dan ringkasan nontunai bertambah otomatis (QRIS tidak masuk laci). Foto menu
    tampil bila aset ada di laptop.
-3. **Nontunai**: catat QRIS Rp30.000.
+3. **Penyesuaian Nontunai**: biasanya tidak perlu; jelaskan bahwa tab ini hanya untuk uang
+   nontunai di luar penjualan (mis. selisih pencairan GoFood).
 4. **Belanja Laci**: catat es batu Rp15.000.
 5. **Uang JNE**: catat Rp50.000.
 6. **Koreksi**: void satu baris penjualan dengan alasan (selama laci masih buka).
@@ -75,17 +78,24 @@ Admin (logout, login `admin`):
 6. **Audit Log**: semua aksi tercatat (termasuk buka ulang beserta alasannya), lalu tekan
    **Verifikasi Rantai Hash** (hasilnya valid).
 
-## 4. Skenario demo Telegram (dari HP karyawan)
+## 4. Skenario demo Telegram (dari HP karyawan, cukup chat biasa)
 
-1. `/buka 100rb` lalu tekan ✅ Simpan. (Kalau laci sudah dibuka dari web, bot menjawab laci
-   sudah buka; langsung lanjut ke langkah 2.)
-2. `/jual matcha og 5, sie teh l 12` lalu ✅ Simpan.
-3. Chat biasa: `tadi laku americano 2 sama es teh kecil 3, beli es batu 15rb`. Bot (Gemini)
-   menebak isinya dan meminta konfirmasi. Tekan ✅ Simpan.
-4. `/ringkas` untuk ringkasan laci, `/stok` untuk stok cup.
-5. `/tutup 200rb 30rb`: angka pertama = **uang fisik yang tersisa di laci** setelah setoran,
-   angka kedua = **setoran** ke pemilik. Lihat selisihnya.
-6. Dari HP admin: `/laporan`. Tunjukkan juga bahwa data dari Telegram muncul di web.
+Tunjukkan bahwa karyawan tidak perlu hafal perintah. Setiap pesan dibalas dengan ringkasan dan
+tombol ✅ Simpan / ❌ Batal; data baru tersimpan setelah ditekan Simpan.
+
+1. `buka laci ya, modal 100rb` → ✅ Simpan. (Kalau laci sudah dibuka dari web, bot menjawab laci
+   sudah buka; lanjut ke langkah 2.)
+2. `laku matcha og 5 sama es teh gede 12` → bot menampilkan cara bayar **Tunai** → ✅ Simpan.
+3. `matcha og 2 bayar qris` → tampil **QRIS** → ✅ Simpan.
+4. `beli es batu 15rb` → ✅ Simpan.
+5. `batalin matcha og tadi salah input` → bot menunjukkan baris yang akan di-void → ✅ Simpan.
+6. `ringkasan dong` → angka laci berjalan; `stok cup berapa` → stok cup.
+7. `tutup laci, sisa di laci 200rb setor 300rb` → tampil uang sisa dan setoran → ✅ Simpan →
+   lihat selisihnya. (Kalau angkanya tidak disebut jelas, bot meminta ulang.)
+8. Dari HP admin: `laporan` atau `/laporan`. Tunjukkan juga bahwa data dari Telegram muncul di web.
+
+Perintah garis miring (`/buka`, `/jual`, `/void`, `/tutup`, ...) tetap bisa dipakai sebagai jalan
+pintas; daftar lengkapnya muncul dengan `/bantuan`.
 
 ## 5. Kalau ada masalah
 

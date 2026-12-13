@@ -10,8 +10,8 @@ Capstone Project Informatika UNSIL 2026.
 | Folder / file | Isi |
 | --- | --- |
 | `backend/` | REST API + bot Telegram (Python 3.13, FastAPI, SQLAlchemy, Alembic) |
-| `backend/tests/` | 53 test otomatis (pytest), lulus di PostgreSQL dan SQLite |
-| `backend/scripts/e2e_test.py` | Uji end-to-end lewat HTTP (71 skenario) |
+| `backend/tests/` | 57 test otomatis (pytest), lulus di PostgreSQL dan SQLite |
+| `backend/scripts/e2e_test.py` | Uji end-to-end lewat HTTP (73 skenario) |
 | `backend/scripts/impor_hpp.py` | Impor HPP per menu dari CSV lokal (data resep, tidak disimpan di repo) |
 | `docs/pengujian.md` | Hasil pengujian lengkap untuk laporan |
 | `docs/deploy-render-neon.md` | Panduan deploy demo gratis (Render + Neon) |
@@ -213,20 +213,30 @@ Saat deploy di Render, webhook didaftarkan otomatis (memakai `RENDER_EXTERNAL_UR
 lain, isi `SOFEL_PUBLIC_URL` atau jalankan `python -m app.telegram.set_webhook https://domain/api/v1/telegram/webhook`.
 Jangan menjalankan mode polling di laptop bila bot yang sama sudah di-deploy.
 
-| Perintah | Contoh |
-| --- | --- |
-| `/buka` | `/buka 100rb` (modal laci; tambah `cfd` untuk lokasi CFD) |
-| `/jual` | `/jual matcha og 5, sie teh l 12` |
-| `/nontunai` | `/nontunai qris 30rb` |
-| `/belanja` | `/belanja es batu 15rb` |
-| `/jne` | `/jne 50rb` (tunai) atau `/jne qris 50rb` |
-| `/tutup` | `/tutup 30rb 200rb` (uang sisa di laci, lalu setoran) |
-| `/ringkas`, `/stok`, `/laporan` | angka shift berjalan, stok cup, laporan hari ini (admin) |
-| chat biasa | `tadi laku matcha og 5 sama es teh 12, beli es batu 15rb` |
+Semua aksi bisa lewat **chat biasa** (dipahami Gemini; bila Gemini gagal, parser aturan
+dipakai). Perintah garis miring tetap ada sebagai jalan pintas. Semua input dikonfirmasi dulu
+(✅ Simpan / ❌ Batal) sebelum disimpan.
+
+| Aksi | Chat biasa | Perintah |
+| --- | --- | --- |
+| Buka laci | `buka laci modal 100rb` | `/buka 100rb` (tambah `cfd` untuk lokasi CFD) |
+| Penjualan tunai | `laku matcha og 5 sama es teh gede 12` | `/jual matcha og 5, sie teh l 12` |
+| Penjualan nontunai | `matcha og 2 qris`, `..., bayar gofood` | `/jual matcha og 2 qris` |
+| Belanja dari laci | `beli es batu 15rb` | `/belanja es batu 15rb` |
+| Uang JNE | `paket jne 50rb` | `/jne 50rb` atau `/jne qris 50rb` |
+| Void input terakhir | `batalin americano tadi` | `/void americano` |
+| Penyesuaian nontunai | `qris masuk 30rb` | `/nontunai qris 30rb` |
+| Tutup laci | `tutup laci, sisa di laci 200rb setor 300rb` | `/tutup 200rb 300rb` (sisa laci, lalu setoran) |
+| Info | `ringkasan dong`, `stok cup?` | `/ringkas`, `/stok`, `/laporan` (admin) |
+
+Untuk tutup laci lewat chat, sisa laci dan setoran harus disebut jelas; bila tidak, bot meminta
+ulang dan tidak menebak.
 
 ## Rumus utama
 
-- Penjualan tunai = Σ penjualan − Σ nontunai
+- Setiap penjualan punya cara bayar: tunai (masuk laci) atau QRIS / GoFood / GrabFood.
+- Nontunai = Σ penjualan bercara bayar nontunai + Σ penyesuaian nontunai manual
+- Penjualan tunai = Σ penjualan − nontunai
 - Laci seharusnya = modal awal + penjualan tunai + uang JNE tunai − setoran tunai − pengeluaran dari laci
 - Selisih = uang fisik akhir − laci seharusnya
 - Laba kotor FnB = Σ (harga − HPP) × qty. HPP = HPP menu bila diisi (data resep), selain itu
