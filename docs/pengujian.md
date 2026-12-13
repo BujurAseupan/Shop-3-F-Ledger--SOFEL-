@@ -1,20 +1,20 @@
 # Hasil Pengujian Sistem SOFEL
 
-Pengujian backend SOFEL per 13 Desember 2026: 45 test otomatis dan 69 skenario end-to-end lulus semua. Semua pengujian otomatis dapat diulang dengan perintah di bagian akhir.
+Pengujian backend SOFEL per 13 Desember 2026: 46 test otomatis dan 69 skenario end-to-end lulus semua, dijalankan di PostgreSQL 18 (database yang sama jenisnya dengan server demo). Suite test juga lulus di SQLite. Semua pengujian otomatis dapat diulang dengan perintah di bagian akhir.
 
 ## Ringkasan
 
 | Jenis pengujian | Alat | Jumlah | Lulus |
 | --- | --- | --- | --- |
-| Unit & integrasi (otomatis) | pytest + TestClient FastAPI, SQLite in-memory | 45 test | 45/45 |
-| End-to-end lewat HTTP ke server asli | `scripts/e2e_test.py` (httpx) terhadap uvicorn + SQLite | 69 skenario | 69/69 |
+| Unit & integrasi (otomatis) | pytest + TestClient FastAPI, PostgreSQL 18 lokal (juga lulus di SQLite) | 46 test | 46/46 |
+| End-to-end lewat HTTP ke server asli | `scripts/e2e_test.py` (httpx) terhadap uvicorn + PostgreSQL 18 lokal | 69 skenario | 69/69 |
 | Uji coba langsung bot Telegram | Telegram + Gemini asli, oleh pengembang | 6 skenario | Berjalan |
 
-Cakupan kode (code coverage) pengujian otomatis: **83%** dari 2022 pernyataan di paket `app`.
+Cakupan kode (code coverage) pengujian otomatis: **83%** dari 2043 pernyataan di paket `app`.
 
 ## 1. Pengujian unit dan integrasi (pytest)
 
-Setiap test memakai database SQLite baru di memori, diisi data seed (45 menu, 4 jenis cup, admin) dan dua akun karyawan. Waktu sistem dipalsukan agar uji jam akses bisa diulang. Klien Telegram dan Gemini dipalsukan, sehingga tidak ada panggilan jaringan.
+Suite dijalankan di database PostgreSQL khusus uji (`sofel_test`); setiap test membuat ulang semua tabel lalu mengisi data seed (45 menu, 4 jenis cup, admin) dan dua akun karyawan. Waktu sistem dipalsukan agar uji jam akses bisa diulang. Klien Telegram dan Gemini dipalsukan, sehingga tidak ada panggilan jaringan. Satu test memeriksa bahwa migrasi Alembic di PostgreSQL menghasilkan skema yang persis sama dengan model. Suite yang sama juga lulus di SQLite (dipakai bila PostgreSQL tidak tersedia).
 
 | No | Kelompok | Test | Hasil |
 | --- | --- | --- | --- |
@@ -44,36 +44,37 @@ Setiap test memakai database SQLite baru di memori, diisi data seed (45 menu, 4 
 | 24 | Laba, HPP, JNE, kas utama | perubahan hpp tidak mengubah transaksi lama | Lulus |
 | 25 | Laba, HPP, JNE, kas utama | harga berubah tidak mengubah transaksi lama | Lulus |
 | 26 | Laba, HPP, JNE, kas utama | laba per lini dan kewajiban jne | Lulus |
-| 27 | Migrasi database | migrasi sesuai model | Lulus |
-| 28 | Rumus & alur tutup shift | rumus murni | Lulus |
-| 29 | Rumus & alur tutup shift | tutup shift tanpa selisih | Lulus |
-| 30 | Rumus & alur tutup shift | selisih tidak memblokir dan alasan menyusul | Lulus |
-| 31 | Rumus & alur tutup shift | blind count karyawan tidak lihat laci seharusnya | Lulus |
-| 32 | Rumus & alur tutup shift | void hanya saat shift buka | Lulus |
-| 33 | Rumus & alur tutup shift | satu shift buka per user dan per lokasi | Lulus |
-| 34 | Rumus & alur tutup shift | karyawan tidak bisa akses shift orang lain | Lulus |
-| 35 | Rumus & alur tutup shift | stok cup otomatis | Lulus |
-| 36 | Bot Telegram | parser nominal dan menu | Lulus |
-| 37 | Bot Telegram | chat belum terdaftar | Lulus |
-| 38 | Bot Telegram | alur shift lengkap lewat bot | Lulus |
-| 39 | Bot Telegram | batal tidak menyimpan | Lulus |
-| 40 | Bot Telegram | chat bebas pakai gemini | Lulus |
-| 41 | Bot Telegram | chat bebas cadangan tanpa gemini | Lulus |
-| 42 | Bot Telegram | di luar jam akses ditolak | Lulus |
-| 43 | Bot Telegram | laporan hanya admin | Lulus |
-| 44 | Bot Telegram | webhook tolak secret salah | Lulus |
-| 45 | Bot Telegram | webhook end to end | Lulus |
+| 27 | Migrasi database | migrasi sesuai model sqlite | Lulus |
+| 28 | Migrasi database | migrasi sesuai model postgres | Lulus |
+| 29 | Rumus & alur tutup shift | rumus murni | Lulus |
+| 30 | Rumus & alur tutup shift | tutup shift tanpa selisih | Lulus |
+| 31 | Rumus & alur tutup shift | selisih tidak memblokir dan alasan menyusul | Lulus |
+| 32 | Rumus & alur tutup shift | blind count karyawan tidak lihat laci seharusnya | Lulus |
+| 33 | Rumus & alur tutup shift | void hanya saat shift buka | Lulus |
+| 34 | Rumus & alur tutup shift | satu shift buka per user dan per lokasi | Lulus |
+| 35 | Rumus & alur tutup shift | karyawan tidak bisa akses shift orang lain | Lulus |
+| 36 | Rumus & alur tutup shift | stok cup otomatis | Lulus |
+| 37 | Bot Telegram | parser nominal dan menu | Lulus |
+| 38 | Bot Telegram | chat belum terdaftar | Lulus |
+| 39 | Bot Telegram | alur shift lengkap lewat bot | Lulus |
+| 40 | Bot Telegram | batal tidak menyimpan | Lulus |
+| 41 | Bot Telegram | chat bebas pakai gemini | Lulus |
+| 42 | Bot Telegram | chat bebas cadangan tanpa gemini | Lulus |
+| 43 | Bot Telegram | di luar jam akses ditolak | Lulus |
+| 44 | Bot Telegram | laporan hanya admin | Lulus |
+| 45 | Bot Telegram | webhook tolak secret salah | Lulus |
+| 46 | Bot Telegram | webhook end to end | Lulus |
 
 ### Cakupan kode per modul
 
 | Modul | Pernyataan | Tidak tercakup | Cakupan |
 | --- | --- | --- | --- |
-| `app/audit.py` | 62 | 6 | 90% |
-| `app/config.py` | 43 | 4 | 91% |
+| `app/audit.py` | 62 | 5 | 92% |
+| `app/config.py` | 49 | 4 | 92% |
 | `app/database.py` | 23 | 7 | 70% |
 | `app/deps.py` | 37 | 0 | 100% |
 | `app/enums.py` | 42 | 0 | 100% |
-| `app/main.py` | 18 | 1 | 94% |
+| `app/main.py` | 34 | 9 | 74% |
 | `app/models.py` | 140 | 0 | 100% |
 | `app/routers/audit_logs.py` | 18 | 1 | 94% |
 | `app/routers/auth.py` | 55 | 6 | 89% |
@@ -100,17 +101,17 @@ Setiap test memakai database SQLite baru di memori, diisi data seed (45 menu, 4 
 | `app/telegram/link.py` | 21 | 21 | 0% |
 | `app/telegram/parser.py` | 129 | 15 | 88% |
 | `app/telegram/polling.py` | 33 | 33 | 0% |
-| `app/telegram/set_webhook.py` | 13 | 13 | 0% |
+| `app/telegram/set_webhook.py` | 12 | 12 | 0% |
 | `app/timeutil.py` | 9 | 1 | 89% |
-| **Total** | 2022 | 346 | **83%** |
+| **Total** | 2043 | 352 | **83%** |
 
 Modul dengan cakupan rendah adalah skrip operasional (`polling.py`, `set_webhook.py`, `link.py`, `client.py`) yang memanggil server Telegram asli; modul ini diuji manual saat uji coba langsung.
 
 ## 2. Pengujian end-to-end lewat HTTP
 
-Skrip `backend/scripts/e2e_test.py` menjalankan skenario bisnis lengkap terhadap server yang benar-benar berjalan (bukan TestClient), dengan jam sistem asli. Skrip yang sama dapat diarahkan ke server demo di Render.
+Skrip `backend/scripts/e2e_test.py` menjalankan skenario bisnis lengkap terhadap server yang benar-benar berjalan (bukan TestClient) dengan database PostgreSQL dan jam sistem asli. Skrip yang sama dapat diarahkan ke server demo di Render.
 
-Target: `http://localhost:8766` · Waktu: 2026-12-13 13:07 · Lulus **69/69** · Durasi 6.7 detik
+Target: `http://localhost:8768` · Waktu: 2026-12-13 14:00 · Lulus **69/69** · Durasi 7.3 detik
 
 | No | Kelompok | Skenario | Hasil |
 | --- | --- | --- | --- |
@@ -119,8 +120,8 @@ Target: `http://localhost:8766` · Waktu: 2026-12-13 13:07 · Lulus **69/69** ·
 | 3 | Autentikasi & otorisasi | Login dengan password salah ditolak (401) | Lulus |
 | 4 | Autentikasi & otorisasi | Akses tanpa token ditolak (401) | Lulus |
 | 5 | Autentikasi & otorisasi | Token palsu ditolak (401) | Lulus |
-| 6 | Autentikasi & otorisasi | Admin membuat akun karyawan e2e_kar1_142051 | Lulus |
-| 7 | Autentikasi & otorisasi | Admin membuat akun karyawan e2e_kar2_142051 | Lulus |
+| 6 | Autentikasi & otorisasi | Admin membuat akun karyawan e2e_kar1_145214 | Lulus |
+| 7 | Autentikasi & otorisasi | Admin membuat akun karyawan e2e_kar2_145214 | Lulus |
 | 8 | Autentikasi & otorisasi | Password pendek (< 8) ditolak validasi (422) | Lulus |
 | 9 | Autentikasi & otorisasi | Karyawan ditolak di endpoint admin /users (403) | Lulus |
 | 10 | Autentikasi & otorisasi | Karyawan ditolak di endpoint admin /reports/harian (403) | Lulus |

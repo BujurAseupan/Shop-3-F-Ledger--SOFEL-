@@ -10,7 +10,7 @@ Capstone Project Informatika UNSIL 2026.
 | Folder / file | Isi |
 | --- | --- |
 | `backend/` | REST API + bot Telegram (Python 3.13, FastAPI, SQLAlchemy, Alembic) |
-| `backend/tests/` | 45 test otomatis (pytest) |
+| `backend/tests/` | 46 test otomatis (pytest), lulus di PostgreSQL dan SQLite |
 | `backend/scripts/e2e_test.py` | Uji end-to-end lewat HTTP (69 skenario) |
 | `docs/pengujian.md` | Hasil pengujian lengkap untuk laporan |
 | `docs/deploy-render-neon.md` | Panduan deploy demo gratis (Render + Neon) |
@@ -29,18 +29,27 @@ perubahan data tercatat di `audit_logs`.
 
 ## Menjalankan backend (Windows / PowerShell)
 
-Butuh Python 3.11+ (sudah diuji di 3.13). Database dev memakai SQLite, jadi tidak perlu Docker.
+Butuh Python 3.11+ (diuji di 3.13) dan PostgreSQL (diuji di PostgreSQL 18, installer resmi
+Windows). Tidak perlu Docker.
 
 ```powershell
-cd backend
+git clone https://github.com/BujurAseupan/Shop-3-F-Ledger--SOFEL-.git
+cd Shop-3-F-Ledger--SOFEL-\backend
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-Copy-Item .env.example .env      # lalu isi SOFEL_ADMIN_PASSWORD dan SOFEL_JWT_SECRET
+Copy-Item .env.example .env
+# Edit .env: ganti GANTI_PASSWORD (2 baris) dengan password user postgres di laptop Anda,
+# isi SOFEL_ADMIN_PASSWORD, dan ganti SOFEL_JWT_SECRET dengan string acak.
+python scripts/buat_db_lokal.py  # buat database sofel dan sofel_test
 alembic upgrade head             # buat tabel
 python -m app.seed               # isi pengaturan, jenis cup, 45 menu, akun admin
 uvicorn app.main:app --reload
 ```
+
+Tidak punya PostgreSQL? Set `SOFEL_DATABASE_URL=sqlite:///./sofel.db` di `.env` dan lewati
+`buat_db_lokal.py`; semua fitur dan test juga jalan di SQLite. Setiap kali menarik versi baru
+(`git pull`), jalankan lagi `pip install -r requirements-dev.txt` dan `alembic upgrade head`.
 
 Buka dokumentasi API di <http://localhost:8000/docs> (Swagger) atau <http://localhost:8000/redoc>.
 Klik **Authorize**, isi username/password admin dari `.env`.
@@ -49,7 +58,8 @@ Menjalankan test:
 
 ```powershell
 cd backend
-pytest                               # 45 test unit & integrasi
+pytest                               # test unit & integrasi (SQLite in-memory, cepat)
+$env:SOFEL_TEST_ON_POSTGRES="1"; pytest; Remove-Item Env:SOFEL_TEST_ON_POSTGRES   # di PostgreSQL (sofel_test)
 pytest --cov=app --cov-report=term   # dengan cakupan kode (±83%)
 python scripts/e2e_test.py --base http://localhost:8000   # uji end-to-end, server harus jalan
 ```
@@ -77,7 +87,18 @@ otomatis). Di luar `SOFEL_ENV=dev`, `SOFEL_JWT_SECRET` wajib diganti atau server
 
 ## Untuk tim frontend
 
-- Base URL: `http://localhost:8000/api/v1`. Semua nominal dalam **rupiah bilangan bulat**.
+Dua cara mendapatkan API:
+
+1. **Jalankan sendiri** di laptop dengan langkah "Menjalankan backend" di atas. Login awal:
+   username `admin`, password sesuai `SOFEL_ADMIN_PASSWORD` di `.env` Anda. Buat akun karyawan
+   uji lewat `POST /users`.
+2. **Pakai server demo** (setelah di-deploy ke Render): base URL `https://<service>.onrender.com/api/v1`;
+   minta akun ke pengurus backend. Origin frontend perlu ditambahkan ke `SOFEL_CORS_ORIGINS`.
+
+Kontrak API selalu bisa dilihat di `/docs` (Swagger) atau diunduh dari `/openapi.json` untuk
+generator klien.
+
+- Base URL lokal: `http://localhost:8000/api/v1`. Semua nominal dalam **rupiah bilangan bulat**.
 - Login: `POST /auth/login` (form `username`, `password`) → `access_token`. Kirim sebagai
   header `Authorization: Bearer <token>`. Respons login juga berisi `role` (`admin`/`karyawan`).
 - CORS: tambahkan origin dev server frontend ke `SOFEL_CORS_ORIGINS` (default sudah
